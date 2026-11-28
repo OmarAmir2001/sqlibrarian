@@ -34,6 +34,14 @@ training = [
 ui = [
     "gradio>=6.31.0",
 ]
+baselines = [
+    "langchain>=1.5.2",
+    "langchain-community>=0.4.2",
+    "langchain-groq>=1.2.1",
+    "langgraph>=1.2.24",
+    "rapidfuzz>=3.14.6",
+    "scikit-learn>=1.9.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]

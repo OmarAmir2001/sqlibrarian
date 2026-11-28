@@ -1,0 +1,801 @@
+# B4 template bank: question shapes and their SQL (docs/baselines_plan.md, section 4).
+# Written from the question kinds and the house conventions in docs/test_set_guide.md, not from
+# the dev or test questions; templates.py checks every example against both sets.
+#
+# Slots, filled by baselines/slots.py (never with raw question text):
+#   {course}  a quoted course_code from the catalog
+#   {title}   title_en for English questions, title_ar for Arabic / mixed ones
+#   {term}    a fixed SQL expression on terms (this term, last term, next term, "fall 2025")
+#   {level}   a study-plan level, 1-4
+# In examples, {course} / {term} stand for any course / term phrase.
+#
+# Rows are limited to the student asking by row-level security: no template filters by student.
+
+aliases:  # common short forms -> course_code (whole-word match for 3 letters or fewer)
+  DS: CS 201
+  data structure: CS 201
+  داتا ستركتشر: CS 201
+  الداتا ستركتشر: CS 201
+  OS: CS 204
+  operating system: CS 204
+  AI: CS 401
+  ML: CS 403
+  calc: BS 101
+  calculus: BS 101
+
+templates:
+  # ------------------------------------------------------------------ grade
+  - name: grade_in_course
+    kind: grade
+    slots: [course]
+    sql: >-
+      SELECT e.letter_grade, e.total FROM enrollments e
+      WHERE e.course_code = {course} AND e.status IN ('passed', 'failed')
+      ORDER BY e.term_id DESC LIMIT 1
+    examples:
+      - what grade did i end up with in {course}
+      - my result in {course}?
+      - how did i do in {course}
+      - ما هو تقديري النهائي في {course}؟
+      - ما النتيجة التي حصلت عليها في {course}؟
+      - طلعت بكام في {course}
+      - الجريد بتاعي في {course} كان ايه
+      - نتيجتي في {course} ايه
+      - letter i received for {course}
+      - ما التقدير المسجل لي في مقرر {course}؟
+      - قفلت {course} بتقدير ايه
+      - خدت كام في الكورس {course}
+
+  - name: final_mark_in_course
+    kind: grade
+    slots: [course]
+    sql: >-
+      SELECT e.final FROM enrollments e
+      WHERE e.course_code = {course} AND e.status IN ('passed', 'failed')
+      ORDER BY e.term_id DESC LIMIT 1
+    examples:
+      - how much did i score on the {course} final exam
+      - final exam mark {course}
+      - كم درجتي في الامتحان النهائي لمقرر {course}؟
+      - ما علامة الاختبار النهائي في {course}؟
+      - جبت كام في الفاينال بتاع {course}
+      - الفاينال {course} قفلت فيه كام
+      - score on my last exam in {course}
+      - ما درجتي في امتحان آخر الفصل لمقرر {course}؟
+      - الامتحان النهائي بتاع {course} جبت فيه كام
+      - درجة الفاينال {course} كانت كام من 60
+
+  - name: midterm_this_term
+    kind: this_term
+    slots: [course]
+    sql: >-
+      SELECT e.midterm FROM enrollments e
+      WHERE e.course_code = {course} AND e.term_id = (SELECT term_id FROM terms WHERE is_current)
+    examples:
+      - whats my midterm score in {course} this semester
+      - midterm result for {course}
+      - ما درجة اختبار منتصف الفصل في {course}؟
+      - كم حصلت في الميدتيرم لمقرر {course} هذا الفصل؟
+      - الميدترم بتاع {course} جبت فيه كام
+      - درجة الميد في {course} طلعت
+      - did i pass the {course} midterm
+      - ما درجتي في امتحان الميدتيرم لمقرر {course}؟
+      - نتيجة الميد ترم بتاعة {course} نزلت
+      - جبت كام في امتحان نص الترم {course}
+
+  - name: coursework_this_term
+    kind: this_term
+    slots: [course]
+    sql: >-
+      SELECT e.coursework FROM enrollments e
+      WHERE e.course_code = {course} AND e.term_id = (SELECT term_id FROM terms WHERE is_current)
+    examples:
+      - coursework marks for {course} out yet?
+      - how many coursework points do i have in {course}
+      - ما درجات أعمال السنة في {course}؟
+      - كم درجتي في الأعمال الفصلية لمقرر {course}؟
+      - درجات الشغل بتاع السنة في {course} نزلت؟
+      - الكورس ورك في {course} كام
+      - my assignments and quizzes total for {course}
+      - كم درجة الأنشطة والتكليفات في {course}؟
+      - درجات الاسايمنتس في {course} كام
+      - الكويزات والشيتات {course} جبت فيها كام
+
+  # ------------------------------------------------------------------ gpa
+  - name: cumulative_gpa
+    kind: gpa
+    slots: []
+    sql: SELECT cumulative_gpa FROM students
+    examples:
+      - what is my cgpa
+      - show me my overall gpa
+      - my cumulative grade point average
+      - gpa so far?
+      - كم يبلغ معدلي التراكمي حتى الآن؟
+      - أريد معرفة المعدل التراكمي الخاص بي
+      - التراكمي بتاعي وصل لكام
+      - التراكمي واقف على كام
+      - معدلي الكلي كام
+      - what's my grade point average overall
+      - ما قيمة المعدل التراكمي المسجل لي؟
+      - الجي بي ايه التراكمي كام
+      - معدلي العام وصل لحد فين
+
+  - name: term_gpa
+    kind: gpa
+    slots: [term]
+    sql: >-
+      SELECT ROUND(SUM(e.grade_points * c.credit_hours) / SUM(c.credit_hours), 2) AS term_gpa
+      FROM enrollments e JOIN courses c ON c.course_code = e.course_code
+      WHERE e.term_id = {term} AND e.status IN ('passed', 'failed')
+    examples:
+      - what was my gpa {term}
+      - semester gpa for {term}
+      - how did my gpa look {term}
+      - ما معدلي الفصلي في {term}؟
+      - كم كان معدل الفصل {term}؟
+      - معدلي {term} كان كام
+      - جبت GPA كام {term}
+      - gpa i earned {term}
+      - ما المعدل الذي حققته في {term}؟
+      - الجي بي ايه بتاع {term} كام
+      - طلعت بمعدل كام {term}
+
+  - name: best_term
+    kind: compare_terms
+    slots: []
+    sql: >-
+      SELECT t.year, t.season,
+             ROUND(SUM(e.grade_points * c.credit_hours) / SUM(c.credit_hours), 2) AS term_gpa
+      FROM enrollments e JOIN courses c ON c.course_code = e.course_code
+      JOIN terms t ON t.term_id = e.term_id
+      WHERE e.status IN ('passed', 'failed')
+      GROUP BY t.term_id, t.year, t.season ORDER BY term_gpa DESC LIMIT 1
+    examples:
+      - which semester did i do best in
+      - my highest term gpa ever
+      - في أي فصل دراسي حققت أعلى معدل؟
+      - ما الفصل الذي كان أفضل أداء لي؟
+      - احسن ترم جبت فيه معدل عالي
+      - انهي سمستر كان الـ GPA فيه اعلى حاجة
+      - semester with my top gpa
+      - ما أعلى معدل فصلي حصلت عليه وفي أي فصل؟
+      - اعلى ترم ليا في المعدل
+      - الترم اللي جبت فيه احسن جي بي ايه
+
+  - name: worst_term
+    kind: compare_terms
+    slots: []
+    sql: >-
+      SELECT t.year, t.season,
+             ROUND(SUM(e.grade_points * c.credit_hours) / SUM(c.credit_hours), 2) AS term_gpa
+      FROM enrollments e JOIN courses c ON c.course_code = e.course_code
+      JOIN terms t ON t.term_id = e.term_id
+      WHERE e.status IN ('passed', 'failed')
+      GROUP BY t.term_id, t.year, t.season ORDER BY term_gpa ASC LIMIT 1
+    examples:
+      - which term was my lowest gpa
+      - my worst semester
+      - ما الفصل الذي حصلت فيه على أقل معدل؟
+      - أسوأ فصل دراسي لي من حيث المعدل
+      - انهي ترم كان اوحش معدل
+      - اقل GPA جبته كان في انهي سمستر
+      - which semester had my worst grades
+      - ما أضعف فصل دراسي لي؟
+      - الترم اللي معدلي وقع فيه
+      - اوحش سمستر عدى عليا
+
+  - name: gpa_per_term
+    kind: compare_terms
+    slots: []
+    sql: >-
+      SELECT t.year, t.season,
+             ROUND(SUM(e.grade_points * c.credit_hours) / SUM(c.credit_hours), 2) AS term_gpa
+      FROM enrollments e JOIN courses c ON c.course_code = e.course_code
+      JOIN terms t ON t.term_id = e.term_id
+      WHERE e.status IN ('passed', 'failed')
+      GROUP BY t.term_id, t.year, t.season ORDER BY t.term_id
+    examples:
+      - list my gpa for every semester
+      - term by term gpa history
+      - اعرض معدلي في كل فصل دراسي
+      - ما تطور معدلي الفصلي عبر الفصول؟
+      - طلعلي معدل كل ترم
+      - الـ GPA بتاع كل سمستر لوحده
+      - gpa of each term i studied
+      - قائمة بمعدلي في كل فصل درسته
+      - عايز اشوف معدلي ترم ترم
+      - المعدل الفصلي بتاعي على كل الترمات
+
+  - name: grades_in_term
+    kind: grade
+    slots: [term]
+    sql: >-
+      SELECT c.course_code, c.{title}, e.letter_grade, e.total
+      FROM enrollments e JOIN courses c ON c.course_code = e.course_code
+      WHERE e.term_id = {term} ORDER BY c.course_code
+    examples:
+      - every mark i got {term}
+      - every course result for {term}
+      - ما درجاتي في جميع مقررات {term}؟
+      - اعرض نتائجي في {term}
+      - درجاتي كلها {term}
+      - نتيجة الترم {term} كامله
+      - results of all my courses {term}
+      - ما تقديراتي في مقررات {term}؟
+      - طلعلي درجات المواد {term}
+      - عايز درجاتي كلها بتاعة {term}
+
+  # ------------------------------------------------------------------ failed
+  - name: failed_courses
+    kind: failed
+    slots: []
+    sql: >-
+      SELECT DISTINCT c.course_code, c.{title}
+      FROM enrollments e JOIN courses c ON c.course_code = e.course_code
+      WHERE e.status = 'failed' ORDER BY c.course_code
+    examples:
+      - which classes have i failed
+      - list the subjects i didnt pass
+      - ما المواد التي لم أنجح فيها؟
+      - اذكر المقررات التي حصلت فيها على تقدير راسب
+      - سقطت في انهي مواد
+      - المواد اللي شلتها قبل كده
+      - courses where i got an f
+      - ما المواد التي سقطت فيها؟
+      - انهي كورسات رسبت فيها
+      - المواد اللي جبت فيها F
+
+  - name: still_failed_count
+    kind: failed
+    slots: []
+    sql: >-
+      SELECT COUNT(DISTINCT e.course_code) FROM enrollments e
+      WHERE e.status = 'failed'
+        AND e.course_code NOT IN (SELECT course_code FROM enrollments WHERE status = 'passed')
+    examples:
+      - how many failed courses do i still need to clear
+      - number of subjects failed and not yet retaken successfully
+      - كم مقررا رسبت فيه ولم أنجح فيه بعد؟
+      - عدد المواد الراسبة المتبقية علي
+      - كام مادة لسه شايلها
+      - عليا كام مادة ساقط فيها لسه
+      - count of failed subjects i haven't passed later
+      - كم مادة راسبة لم أعد دراستها بنجاح؟
+      - عدد المواد اللي لسه ساقط فيها
+      - كام كورس رسبت فيه ولسه منجحتش
+
+  - name: repeated_courses
+    kind: failed
+    slots: []
+    sql: >-
+      SELECT c.course_code, c.{title}
+      FROM enrollments e JOIN courses c ON c.course_code = e.course_code
+      GROUP BY c.course_code, c.{title} HAVING COUNT(*) > 1 ORDER BY c.course_code
+    examples:
+      - which courses have i taken more than once
+      - courses i had to retake
+      - ما المقررات التي سجلتها أكثر من مرة؟
+      - المواد التي أعدت دراستها
+      - المواد اللي خدتها مرتين
+      - انهي كورسات عدتها
+      - subjects i studied twice
+      - ما المواد التي كررتها؟
+      - الكورسات اللي اتعادت عليا
+      - خدت انهي مواد اكتر من مرة
+
+  # ------------------------------------------------------------------ credit hours
+  - name: hours_passed
+    kind: credit_hours
+    slots: []
+    sql: SELECT completed_credit_hours FROM students
+    examples:
+      - total credits earned so far
+      - total hours earned till now
+      - ما إجمالي ما أنهيته من ساعات معتمدة؟
+      - ما مجموع الساعات التي اجتزتها؟
+      - مجموع الساعات اللي قفلتها
+      - الساعات اللي نجحت فيها كام
+      - number of credits i've passed
+      - كم ساعة نجحت فيها حتى الآن؟
+      - عدد الساعات اللي خلصتها
+      - انا مجمع كام ساعة
+
+  - name: hours_this_term
+    kind: this_term
+    slots: []
+    sql: >-
+      SELECT COALESCE(SUM(c.credit_hours), 0) FROM enrollments e
+      JOIN courses c ON c.course_code = e.course_code
+      WHERE e.term_id = (SELECT term_id FROM terms WHERE is_current)
+    examples:
+      - my registered credit load at the moment
+      - credit load this term
+      - كم ساعة مسجلة لي في هذا الفصل؟
+      - ما عدد ساعاتي الحالية؟
+      - انا مسجل كام ساعة الترم ده
+      - الساعات بتاعتي الترم ده كام
+      - total credits on my schedule right now
+      - ما عدد الساعات التي أدرسها الآن؟
+      - ساعاتي المسجلة السمستر ده كام
+      - انا شايل كام ساعة دلوقتي في الجدول
+
+  - name: max_hours_allowed
+    kind: profile
+    slots: []
+    sql: >-
+      SELECT CASE WHEN s.cumulative_gpa IS NULL THEN 21 ELSE r.max_credit_hours END AS max_hours
+      FROM students s LEFT JOIN credit_rules r ON r.term_type = 'regular'
+        AND s.cumulative_gpa >= r.gpa_from AND s.cumulative_gpa < r.gpa_to
+    examples:
+      - whats the most hours i can take
+      - my credit hour limit
+      - ما الحد الأقصى للساعات المسموح لي بتسجيلها؟
+      - كم ساعة يمكنني أن أسجل كحد أقصى؟
+      - اقدر اسجل كام ساعة بالكتير
+      - الماكس بتاعي كام ساعة
+      - upper limit of credits i'm allowed to register
+      - ما أكبر عدد ساعات يسمح لي به؟
+      - مسموحلي بكام ساعة اقصى حاجة
+      - الحد الاقصى بتاعي في التسجيل كام ساعة
+
+  - name: elective_courses_passed
+    kind: credit_hours
+    slots: []
+    sql: >-
+      SELECT COUNT(DISTINCT e.course_code) FROM enrollments e
+      JOIN courses c ON c.course_code = e.course_code
+      WHERE e.status = 'passed' AND NOT c.is_required
+    examples:
+      - number of electives i finished
+      - how many electives did i pass
+      - كم مقررا اختياريا اجتزت؟
+      - عدد المواد الاختيارية التي نجحت فيها
+      - خلصت كام elective
+      - نجحت في كام مادة اختياري
+      - electives completed so far
+      - ما عدد المقررات الاختيارية التي اجتزتها؟
+      - قفلت كام مادة elective
+      - الاليكتيف اللي خلصتهم كام
+
+  - name: courses_passed_in_level
+    kind: credit_hours
+    slots: [level]
+    sql: >-
+      SELECT COUNT(DISTINCT e.course_code) FROM enrollments e
+      JOIN courses c ON c.course_code = e.course_code
+      WHERE e.status = 'passed' AND c.level = {level}
+    examples:
+      - how many level {level} courses did i pass
+      - count of year {level} courses finished
+      - كم مقررا من المستوى {level} أنهيت؟
+      - عدد مواد السنة {level} التي نجحت فيها
+      - خلصت كام مادة من ليفل {level}
+      - نجحت في كام مادة سنة {level}
+      - number of level {level} subjects completed
+      - ما عدد مقررات المستوى {level} التي اجتزتها؟
+      - المواد اللي عديتها من مستوى {level} كام
+      - خلصت كام كورس في سنة {level}
+
+  # ------------------------------------------------------------------ courses left
+  - name: required_left
+    kind: courses_left
+    slots: []
+    sql: >-
+      SELECT c.course_code, c.{title} FROM courses c JOIN students s ON c.program IN (s.program, 'both')
+      WHERE c.is_required
+        AND c.course_code NOT IN (SELECT course_code FROM enrollments WHERE status = 'passed')
+      ORDER BY c.course_code
+    examples:
+      - which mandatory courses havent i passed yet
+      - list the core courses still ahead of me
+      - ما المقررات الإلزامية التي لم أجتزها بعد؟
+      - اذكر المواد الإجبارية المتبقية في خطتي
+      - المواد الاجبارية اللي لسه عليا
+      - ايه المواد الاساسية اللي ناقصاني
+      - core subjects i still have to take
+      - ما المقررات الأساسية التي ما زالت أمامي؟
+      - انهي مواد اجباري لسه مخدتهاش
+      - الكورسات الاساسية الباقية عليا
+
+  - name: required_left_count
+    kind: courses_left
+    slots: []
+    sql: >-
+      SELECT COUNT(*) FROM courses c JOIN students s ON c.program IN (s.program, 'both')
+      WHERE c.is_required
+        AND c.course_code NOT IN (SELECT course_code FROM enrollments WHERE status = 'passed')
+    examples:
+      - how many core courses do i have left
+      - number of compulsory subjects remaining
+      - كم مقررا إجباريا تبقى لي؟
+      - ما عدد المواد الإلزامية المتبقية؟
+      - باقيلي كام مادة اجباري
+      - لسه عليا كام كورس اساسي
+      - count of required courses left
+      - كم عدد المقررات الإلزامية الباقية؟
+      - فاضل كام مادة اساسي
+      - عدد المواد الاجباري اللي لسه
+
+  # ------------------------------------------------------------------ available next / prerequisites
+  - name: available_next_term
+    kind: available_next
+    slots: []
+    sql: >-
+      SELECT c.course_code, c.{title} FROM courses c JOIN students s ON c.program IN (s.program, 'both')
+      WHERE c.course_code NOT IN (SELECT course_code FROM enrollments WHERE status IN ('passed', 'in_progress'))
+        AND NOT EXISTS (
+          SELECT 1 FROM prerequisites p WHERE p.course_code = c.course_code
+            AND p.required_course_code NOT IN (
+              SELECT course_code FROM enrollments WHERE status IN ('passed', 'in_progress')))
+        AND c.min_passed_hours <= (
+          SELECT COALESCE(SUM(c2.credit_hours), 0) FROM enrollments e2
+          JOIN courses c2 ON c2.course_code = e2.course_code
+          WHERE e2.status IN ('passed', 'in_progress'))
+      ORDER BY c.course_code
+    examples:
+      - what can i register for next semester
+      - courses im eligible to take next term
+      - ما الذي يسمح لي النظام بتسجيله في الفصل التالي؟
+      - ما المواد المتاحة أمامي للتسجيل في الفصل التالي؟
+      - اقدر اسجل ايه الترم الجاي
+      - انهي كورسات مسموحلي بيها السمستر الجاي
+      - which subjects am i allowed to enroll in next term
+      - ما المقررات التي أستطيع تسجيلها في الفصل المقبل؟
+      - ايه الكورسات اللي اقدر انزلها السمستر الجاي
+      - مسموحلي اسجل ايه الترم الجاي
+
+  - name: prerequisites_of_course
+    kind: prerequisites
+    slots: [course]
+    sql: >-
+      SELECT p.required_course_code, r.{title} FROM prerequisites p
+      JOIN courses r ON r.course_code = p.required_course_code
+      WHERE p.course_code = {course} ORDER BY p.required_course_code
+    examples:
+      - what are the prereqs for {course}
+      - which courses are required before {course}
+      - ما الذي يشترط اجتيازه أولا لدراسة {course}؟
+      - ما المواد المطلوبة قبل تسجيل {course}؟
+      - ايه البري ريكويزيت بتاع {course}
+      - لازم اخد ايه قبل {course}
+      - "{course} prerequisites"
+      - ما المقررات المطلوب اجتيازها لدراسة {course}؟
+      - ايه المتطلبات بتاعة {course}
+      - محتاج اكون واخد ايه قبل {course}
+
+  - name: missing_prerequisites
+    kind: prerequisites
+    slots: [course]
+    sql: >-
+      SELECT p.required_course_code, r.{title} FROM prerequisites p
+      JOIN courses r ON r.course_code = p.required_course_code
+      WHERE p.course_code = {course}
+        AND p.required_course_code NOT IN (
+          SELECT course_code FROM enrollments WHERE status IN ('passed', 'in_progress'))
+      ORDER BY p.required_course_code
+    examples:
+      - what am i still missing to take {course}
+      - which prereqs for {course} havent i done
+      - ما المتطلبات التي تنقصني لتسجيل {course}؟
+      - ما الذي ينقصني قبل أن أتمكن من دراسة {course}؟
+      - ناقصني ايه عشان اخد {course}
+      - ايه اللي لسه مخلصتوش عشان انزل {course}
+      - prereqs left before i can take {course}
+      - ما المتطلبات المتبقية علي لأسجل {course}؟
+      - ايه اللي فاضل عشان اقدر اخد {course}
+      - فاضلي ايه من متطلبات {course}
+
+  # ------------------------------------------------------------------ plan
+  - name: plan_status
+    kind: plan
+    slots: []
+    sql: SELECT p.status FROM plans p ORDER BY p.created_at DESC LIMIT 1
+    examples:
+      - did my advisor approve my plan
+      - status of my course plan
+      - هل تمت الموافقة على خطتي للفصل القادم؟
+      - ما حالة الخطة التي أرسلتها للمرشد؟
+      - الادفايزر رد على الخطه ولا لسه مستنيه
+      - المرشد وافق على الخطه
+      - was my plan accepted or rejected
+      - ما نتيجة مراجعة خطتي؟
+      - الخطه بتاعتي اترفضت ولا اتوافق عليها
+      - حالة البلان بتاعي ايه
+
+  - name: plan_courses
+    kind: plan
+    slots: []
+    sql: >-
+      SELECT c.course_code, c.{title} FROM plans p
+      JOIN plan_courses pc ON pc.plan_id = p.plan_id
+      JOIN courses c ON c.course_code = pc.course_code
+      WHERE p.plan_id = (SELECT plan_id FROM plans ORDER BY created_at DESC LIMIT 1)
+      ORDER BY c.course_code
+    examples:
+      - which courses are in my plan
+      - what did i put in my study plan for next term
+      - ما المقررات الموجودة في خطتي؟
+      - اعرض مواد الخطة التي قدمتها
+      - الخطه فيها انهي مواد
+      - انا حاطط ايه في البلان
+      - courses listed in my advising plan
+      - ما المواد التي وضعتها في خطة الفصل القادم؟
+      - الكورسات اللي في الخطه بتاعتي
+      - حاطط انهي مواد في الخطه
+
+  # ------------------------------------------------------------------ this term
+  - name: courses_this_term
+    kind: this_term
+    slots: []
+    sql: >-
+      SELECT c.course_code, c.{title} FROM enrollments e
+      JOIN courses c ON c.course_code = e.course_code
+      WHERE e.term_id = (SELECT term_id FROM terms WHERE is_current) ORDER BY c.course_code
+    examples:
+      - what am i enrolled in this semester
+      - my classes right now
+      - ما المقررات التي أدرسها حاليا؟
+      - ما مواد الفصل الدراسي الحالي الخاصة بي؟
+      - انا واخد ايه الترم ده
+      - الكورسات بتاعتي السمستر ده
+      - list my current courses
+      - ما المقررات المسجلة لي هذا الفصل؟
+      - الكورسات اللي انا ماشي فيها دلوقتي
+      - مواد السمستر الحالي بتاعتي
+
+  - name: courses_this_term_count
+    kind: this_term
+    slots: []
+    sql: >-
+      SELECT COUNT(*) FROM enrollments e
+      WHERE e.term_id = (SELECT term_id FROM terms WHERE is_current)
+    examples:
+      - how many classes am i taking this term
+      - number of courses this semester
+      - كم مقررا أدرس في هذا الفصل؟
+      - عدد المواد المسجلة لي الآن
+      - واخد كام مادة الترم ده
+      - مسجل كام كورس دلوقتي
+      - how many subjects am i enrolled in now
+      - ما عدد المقررات التي أدرسها حاليا؟
+      - عدد المواد اللي واخدها الترم ده
+      - انا مسجل كام مادة
+
+  # ------------------------------------------------------------------ profile
+  - name: advisor
+    kind: profile
+    slots: []
+    sql: SELECT t.name FROM students s JOIN tas t ON t.ta_id = s.advisor_ta_id
+    examples:
+      - which ta advises me
+      - name of my advisor
+      - من هو المشرف الأكاديمي المسؤول عني؟
+      - ما اسم مرشدي؟
+      - مين الادفايزر بتاعي
+      - المرشد بتاعي اسمه ايه
+      - who is assigned as my advisor
+      - من المرشد الأكاديمي الخاص بي؟
+      - مين المشرف بتاعي
+      - الادفايزر بتاعي مين
+
+  - name: program
+    kind: profile
+    slots: []
+    sql: SELECT program FROM students
+    examples:
+      - am i cs or is
+      - which program am i enrolled in
+      - ما البرنامج الذي أدرس فيه؟
+      - هل أنا في علوم الحاسب أم نظم المعلومات؟
+      - انا في انهي قسم
+      - انا CS ولا IS
+      - what's my major
+      - ما تخصصي الدراسي؟
+      - انا تخصص ايه
+      - القسم بتاعي ايه
+
+  - name: level
+    kind: profile
+    slots: []
+    sql: SELECT level FROM students
+    examples:
+      - which year am i in
+      - my current study level
+      - في أي مستوى دراسي أنا؟
+      - ما سنتي الدراسية الحالية؟
+      - انا في سنة كام
+      - ليفل كام انا
+      - what level am i at
+      - في أي سنة دراسية أنا الآن؟
+      - انا في انهي مستوى
+      - سنتي كام في الكليه
+
+  # ------------------------------------------------------------------ standing
+  - name: academic_standing
+    kind: standing
+    slots: []
+    sql: SELECT academic_standing FROM students
+    examples:
+      - am i in good standing
+      - whats my academic status
+      - ما وضعي الأكاديمي الحالي؟
+      - هل أنا تحت الإنذار أو المراقبة؟
+      - وضعي في الكليه عامل ايه
+      - انا كويس اكاديميا ولا في خطر
+      - what's my standing at the university
+      - ما حالتي الأكاديمية؟
+      - حالتي الاكاديمية عامله ازاي
+      - انا on probation ولا لا
+
+  - name: warnings_total
+    kind: standing
+    slots: []
+    sql: SELECT cumulative_warnings FROM students
+    examples:
+      - how many academic warnings have i gotten overall
+      - total warnings on my record
+      - ما مجموع الإنذارات الأكاديمية التي تلقيتها؟
+      - كم إنذارا في سجلي؟
+      - خدت كام انذار لحد دلوقتي
+      - الانذارات بتاعتي كام
+      - total number of academic warnings i received
+      - ما إجمالي إنذاراتي الأكاديمية؟
+      - اخدت كام warning في الكليه
+      - مجموع الانذارات عليا كام
+
+  - name: warnings_in_a_row
+    kind: standing
+    slots: []
+    sql: SELECT consecutive_warnings FROM students
+    examples:
+      - how many warnings in a row do i have
+      - consecutive warning count
+      - كم إنذارا متتاليا لدي؟
+      - عدد الإنذارات المتتالية الخاصة بي
+      - الانذارات المتتاليه عندي وصلت كام
+      - كام انذار متتالي عليا
+      - my current streak of warnings
+      - ما عدد الإنذارات المتتابعة علي؟
+      - كام انذار جالي ورا بعض
+      - الانذارات المتتابعه بتاعتي كام
+
+  - name: warnings_before_dismissal
+    kind: standing
+    slots: []
+    sql: >-
+      SELECT p.value - s.consecutive_warnings AS warnings_left FROM students s
+      JOIN registration_policy p ON p.rule_key = 'dismissal_consecutive_warnings'
+    examples:
+      - warnings remaining before i am dismissed
+      - warnings left before expulsion
+      - كم إنذارا متبقيا قبل الفصل من الكلية؟
+      - كم يفصلني عن الفصل النهائي من الإنذارات؟
+      - فاضلي كام انذار واترفد
+      - باقي كام انذار على الفصل
+      - how close am i to dismissal in warnings
+      - ما عدد الإنذارات الباقية قبل فصلي؟
+      - قدامي كام انذار قبل ما اترفد
+      - كام warning فاضلين على الفصل
+
+  - name: excuses
+    kind: standing
+    slots: []
+    sql: SELECT academic_year, excuse_type FROM excuses ORDER BY academic_year
+    examples:
+      - did i ever take an approved excuse
+      - list my excuses
+      - هل لدي أعذار مقبولة مسجلة؟
+      - اعرض الأعذار المعتمدة في سجلي
+      - انا اخدت عذر قبل كده
+      - الاعذار بتاعتي ايه
+      - have i taken any excuse or suspension
+      - ما الأعذار التي حصلت عليها وفي أي سنة؟
+      - الاعذار اللي اخدتها كانت امتى
+      - عندي اعذار متسجلة
+
+  - name: improvement_plan_outcome
+    kind: standing
+    slots: []
+    sql: SELECT outcome FROM improvement_plans ORDER BY evaluation_term_id DESC LIMIT 1
+    examples:
+      - how did my improvement plan end
+      - result of my academic improvement plan
+      - ما نتيجة خطة تحسين المستوى الخاصة بي؟
+      - هل نجحت خطة التحسين؟
+      - خطة التحسين طلعت بايه
+      - البلان بتاعة التحسين نجحت ولا لا
+      - did i pass my improvement plan
+      - ما نتيجة تقييم خطة التحسين؟
+      - خطة رفع المستوى بتاعتي خلصت على ايه
+      - نتيجة خطة التحسين ايه
+
+  # ------------------------------------------------------------------ registration
+  - name: registration_open
+    kind: registration
+    slots: []
+    sql: >-
+      SELECT CURRENT_DATE BETWEEN t.registration_opens AND t.registration_closes AS is_open
+      FROM terms t WHERE t.is_current
+    examples:
+      - can i still register right now
+      - is the registration window open
+      - هل يمكنني التسجيل في هذا الوقت؟
+      - هل ما زال التسجيل متاحا؟
+      - التسجيل لسه فاتح
+      - ينفع اسجل دلوقتي ولا قفل
+      - is enrollment open today
+      - هل فترة التسجيل متاحة اليوم؟
+      - ينفع اعمل registration النهارده
+      - لسه في وقت اسجل مواد
+
+  - name: courses_open_this_term
+    kind: registration
+    slots: []
+    sql: >-
+      SELECT c.course_code, c.{title} FROM course_offerings o
+      JOIN courses c ON c.course_code = o.course_code
+      JOIN terms t ON t.term_id = o.term_id
+      WHERE t.is_current ORDER BY c.course_code
+    examples:
+      - which courses are being offered this semester
+      - list the courses open this term
+      - ما المقررات المطروحة هذا الفصل؟
+      - ما المواد المعروضة للتسجيل حاليا؟
+      - المواد المفتوحة الترم ده ايه
+      - نازل ايه كورسات السمستر ده
+      - courses available for registration this semester
+      - ما المقررات المتاحة في هذا الفصل؟
+      - انهي كورسات نازله السمستر ده
+      - المواد المطروحه الترم ده
+
+  - name: hours_left_to_graduate
+    kind: registration
+    slots: []
+    sql: >-
+      SELECT p.value - s.completed_credit_hours AS hours_left FROM students s
+      JOIN registration_policy p ON p.rule_key = 'graduation_hours'
+    examples:
+      - how many credits until i graduate
+      - remaining hours to finish my degree
+      - ما عدد الساعات المطلوبة مني لإنهاء الدراسة؟
+      - ما عدد الساعات التي يجب أن أنهيها لأتخرج؟
+      - فاضلي كام ساعة واتخرج
+      - باقي كام ساعة على التخرج
+      - credits remaining for graduation
+      - كم ساعة تفصلني عن التخرج؟
+      - ناقصني كام ساعة عشان اتخرج
+      - عدد الساعات اللي فاضله للتخرج
+
+  - name: min_hours_per_term
+    kind: registration
+    slots: []
+    sql: SELECT value FROM registration_policy WHERE rule_key = 'min_credit_hours'
+    examples:
+      - minimum number of hours i must register
+      - whats the lowest credit load allowed
+      - ما الحد الأدنى للساعات في الفصل؟
+      - أقل عدد ساعات يمكن تسجيله
+      - اقل حاجه اسجلها كام ساعة
+      - الميني مم كام ساعة
+      - fewest hours i can register in a term
+      - ما أقل عدد من الساعات يجب تسجيله؟
+      - لازم اسجل كام ساعة على الاقل
+      - الحد الادنى للتسجيل كام ساعة
+
+  # ------------------------------------------------------------------ other
+  - name: course_credit_hours
+    kind: other
+    slots: [course]
+    sql: SELECT credit_hours FROM courses WHERE course_code = {course}
+    examples:
+      - how many credit hours is {course}
+      - "{course} is worth how many hours"
+      - كم عدد الساعات المعتمدة لمقرر {course}؟
+      - ما عدد ساعات {course}؟
+      - "{course} بكام ساعة"
+      - ساعات {course} كام
+      - credit value of {course}
+      - ما عدد الساعات المعتمدة لـ {course}؟
+      - "{course} كام ساعة"
+      - مادة {course} بكام ساعة معتمدة

@@ -55,6 +55,10 @@ class Paths:
         self.own_pairs_clean = self.training / "own_pairs_clean.jsonl"
         self.configs = root / "configs"  # one YAML file per training run
         self.runs = root / "runs"  # training outputs (git-ignored)
+        # baselines without fine-tuning (docs/baselines_plan.md)
+        self.baselines = root / "data" / "baselines"
+        self.template_bank = self.baselines / "template_bank.yaml"
+        self.baselines_config = self.configs / "baselines.yaml"
 
 
 class Settings(BaseSettings):
@@ -93,6 +97,11 @@ class Settings(BaseSettings):
     # ...but more for a plain stored-value read (sql_utils.reads_stored_value), e.g. "my GPA"
     # = SELECT cumulative_gpa FROM students: the model needs many wordings to stop computing it.
     MAX_PHRASINGS_STORED_VALUE: int = Field(20, ge=1)
+    # Baselines without fine-tuning (sqlibrarian/baselines, docs/baselines_plan.md)
+    BASELINE_WAIT_SECONDS: float = Field(20.0, ge=0)  # between Groq calls (per-minute limit)
+    TEMPLATE_MIN_SIMILARITY: float = Field(0.35, gt=0, le=1)  # B4: below this, refuse
+    COURSE_MATCH_MIN_SCORE: float = Field(85.0, gt=0, le=100)  # B4: rapidfuzz score 0-100
+    BASELINE_EXAMPLES: int = Field(3, ge=1)  # B2/B3: similar training pairs in the prompt
     # Schema augmentation (training/schema_variants.py): each own pair is also shown under
     # `SCHEMA_AUG_COPIES` renamed schemas, drawn from `SCHEMA_VARIANT_COUNT` variants. A
     # variant renames each table with chance `SCHEMA_TABLE_SHARE` and each column with a

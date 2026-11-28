@@ -72,7 +72,10 @@ def _function_name(node: exp.Func) -> str:
     return node.sql_name().lower()
 
 
-def check(sql: str) -> GuardResult:
+def check(sql: str, allowed_tables: frozenset[str] | None = None) -> GuardResult:
+    """`allowed_tables` replaces ALLOWED_TABLES, e.g. the held-out schema's names when a
+    baseline is scored on the renamed database. The API always uses the default."""
+    allowed = ALLOWED_TABLES if allowed_tables is None else allowed_tables
     if not sql or not sql.strip():
         return _refuse("empty query")
     try:
@@ -96,7 +99,7 @@ def check(sql: str) -> GuardResult:
         name = table.name.lower()
         if table.db or table.catalog:
             return _refuse(f"schema-qualified table {table.sql()} is not allowed")
-        if name not in ALLOWED_TABLES and name not in cte_names:
+        if name not in allowed and name not in cte_names:
             return _refuse(f"table {name!r} is not allowed")
 
     for func in tree.find_all(exp.Func):

@@ -152,6 +152,16 @@ class Decision(StrEnum):
     REJECT = "reject"
 
 
+class Baseline(StrEnum):
+    """Approaches compared with the fine-tuned model (docs/baselines_plan.md)."""
+
+    TEMPLATES = "templates"  # B4: closest hand-written question shape, no LLM
+    B1 = "b1"  # one call to a large free model, our prompt
+    B2 = "b2"  # B1 + the most similar training pairs as examples
+    B3 = "b3"  # B2 + guard + run + one retry on a database error
+    SQL_AGENT = "sql_agent"  # LangChain's off-the-shelf SQL agent
+
+
 class Role(StrEnum):
     """app_db.users.role"""
 

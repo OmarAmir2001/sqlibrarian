@@ -24,7 +24,7 @@ jobs:
           enable-cache: true
 
       - name: Install
-        run: uv sync --extra ui
+        run: uv sync --extra ui --extra baselines
 
       - name: Lint
         run: |
