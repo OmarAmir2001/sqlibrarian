@@ -5,6 +5,8 @@ from sqlibrarian.evaluation.test_set import (
     check_duplicates,
     check_fields,
     normalize_question,
+    question_shape,
+    tags,
 )
 
 COURSES = {"Data Structures", "هياكل البيانات"}
@@ -60,3 +62,15 @@ def test_duplicates_in_file_are_errors_and_dev_lookalikes_are_warnings():
     ]
     problems = check_duplicates(rows, dev_questions=["Which courses did I fail?"])
     assert [(p.row, p.severity) for p in problems] == [(3, Severity.ERROR), (4, Severity.WARNING)]
+
+
+def test_question_shape_ignores_names_numbers_and_title_language():
+    a = "SELECT c.title_en FROM courses c WHERE c.title_en = 'Calculus' AND c.level = 1"
+    b = "SELECT c.title_ar FROM courses c WHERE c.title_ar = 'تفاضل' AND c.level = 3"
+    assert question_shape(a) == question_shape(b)
+    assert question_shape(a) != question_shape("SELECT COUNT(*) FROM courses")
+
+
+def test_tags_are_comma_separated():
+    assert tags({"notes": "parallel:P01, noisy"}) == {"parallel:P01", "noisy"}
+    assert tags({"notes": ""}) == set()
