@@ -4011,6 +4011,7 @@ baselines = [
     { name = "langchain-community" },
     { name = "langchain-groq" },
     { name = "langgraph" },
+    { name = "openai" },
     { name = "rapidfuzz" },
     { name = "scikit-learn" },
 ]
@@ -4047,6 +4048,7 @@ requires-dist = [
     { name = "langchain-community", marker = "extra == 'baselines'", specifier = ">=0.4.2" },
     { name = "langchain-groq", marker = "extra == 'baselines'", specifier = ">=1.2.1" },
     { name = "langgraph", marker = "extra == 'baselines'", specifier = ">=1.2.24" },
+    { name = "openai", marker = "extra == 'baselines'", specifier = ">=3.46.0" },
     { name = "openai", marker = "extra == 'training'", specifier = ">=3.46.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.8" },
     { name = "psycopg-pool", specifier = ">=3.3.3" },

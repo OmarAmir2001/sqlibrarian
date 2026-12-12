@@ -102,6 +102,18 @@ class Settings(BaseSettings):
     TEMPLATE_MIN_SIMILARITY: float = Field(0.35, gt=0, le=1)  # B4: below this, refuse
     COURSE_MATCH_MIN_SCORE: float = Field(85.0, gt=0, le=100)  # B4: rapidfuzz score 0-100
     BASELINE_EXAMPLES: int = Field(3, ge=1)  # B2/B3: similar training pairs in the prompt
+    # The agent without fine-tuning (services/agent.py): a large Groq model with tools
+    AGENT_MODEL: str = "openai/gpt-oss-120b"
+    AGENT_BASE_URL: str = (
+        "https://api.groq.com/openai/v1"  # any OpenAI-compatible server with tools
+    )
+    AGENT_PROMPT_VERSION: str = "v1"  # a folder in prompts/agent/
+    AGENT_MAX_STEPS: int = Field(8, ge=1, le=15)  # model calls per question, at most
+    AGENT_TOKEN_BUDGET: int = Field(40000, gt=0)  # tokens per question, at most (all calls)
+    AGENT_ROWS_TO_MODEL: int = Field(
+        20, ge=0
+    )  # rows read_database shows the model (0: counts only)
+    AGENT_TIMEOUT_SECONDS: float = Field(60.0, gt=0)
     # Schema augmentation (training/schema_variants.py): each own pair is also shown under
     # `SCHEMA_AUG_COPIES` renamed schemas, drawn from `SCHEMA_VARIANT_COUNT` variants. A
     # variant renames each table with chance `SCHEMA_TABLE_SHARE` and each column with a

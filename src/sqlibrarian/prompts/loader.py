@@ -7,8 +7,8 @@ extract_sql(), so the model always gets exactly the same layout.
 The words live in files, one folder per version: prompts/<name>/<version>/
     rules.md       the system message
     question.md    the user message; blanks: $schema, $examples, $question
-    retry.md       the one retry after a database error; blank: $error
-    few_shot.json  example pairs, only for the few-shot baseline
+    retry.md       the one retry after a database error; blank: $error (optional)
+    few_shot.json  example pairs, only for the few-shot baseline (optional)
 Which version runs is a setting (SQL_PROMPT_VERSION). A blank left unfilled is an
 error, not a silent gap. Changing the words needs a new version folder: every trained
 model learned one exact prompt (tests/test_prompt.py checks v1 never changes).
@@ -34,7 +34,7 @@ class Prompt:
     version: str
     rules: str
     question: Template
-    retry: Template
+    retry: Template | None
     few_shot: tuple[tuple[str, str], ...]
 
 
@@ -44,16 +44,18 @@ def load_prompt(name: str, version: str) -> Prompt:
     if not folder.is_dir():
         raise FileNotFoundError(f"There is no prompt folder prompts/{name}/{version}")
 
-    def read(file: str) -> str:
-        return (folder / file).read_text(encoding="utf-8").strip()
+    def read(file: str) -> str | None:
+        path = folder / file
+        return path.read_text(encoding="utf-8").strip() if path.exists() else None
 
-    examples = json.loads(read("few_shot.json"))
+    examples = json.loads(read("few_shot.json") or "[]")
+    retry = read("retry.md")
     return Prompt(
         name=name,
         version=version,
-        rules=read("rules.md"),
-        question=Template(read("question.md")),
-        retry=Template(read("retry.md")),
+        rules=read("rules.md") or "",
+        question=Template(read("question.md") or "$question"),
+        retry=Template(retry) if retry is not None else None,
         few_shot=tuple((e["question"], e["sql"]) for e in examples),
     )
 
@@ -88,7 +90,10 @@ def build_messages(
 def build_retry_messages(messages: list[dict], sql: str, error: str) -> list[dict]:
     """The one retry (SDD): the first prompt, the model's query, and the database error.
     Only PostgreSQL's message goes back to the model, never any row."""
-    retry = sql_prompt().retry.substitute(error=error)
+    template = sql_prompt().retry
+    if template is None:
+        raise FileNotFoundError("prompts/sql/<version>/retry.md is missing")
+    retry = template.substitute(error=error)
     return [*messages, {"role": "assistant", "content": sql}, {"role": "user", "content": retry}]
 
 

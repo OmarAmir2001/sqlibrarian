@@ -160,6 +160,15 @@ class Baseline(StrEnum):
     B2 = "b2"  # B1 + the most similar training pairs as examples
     B3 = "b3"  # B2 + guard + run + one retry on a database error
     SQL_AGENT = "sql_agent"  # LangChain's off-the-shelf SQL agent
+    AGENT = "agent"  # our own agent loop with tools, a large model, no fine-tuning
+
+
+class AgentTool(StrEnum):
+    """What the agent without fine-tuning may ask our code to do (services/agent_tools.py)."""
+
+    DESCRIBE_SCHEMA = "describe_schema"  # the description of some tables: no data
+    WRITE_SQL = "write_sql"  # turn the question into one SELECT (a separate model call)
+    READ_DATABASE = "read_database"  # run a SELECT through the guard, as the student
 
 
 class Role(StrEnum):

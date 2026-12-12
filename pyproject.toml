@@ -39,6 +39,7 @@ baselines = [
     "langchain-community>=0.4.2",
     "langchain-groq>=1.2.1",
     "langgraph>=1.2.24",
+    "openai>=3.46.0",
     "rapidfuzz>=3.14.6",
     "scikit-learn>=1.9.1",
 ]
