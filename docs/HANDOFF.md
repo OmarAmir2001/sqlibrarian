@@ -101,8 +101,8 @@ uv run python -m sqlibrarian.training.validate_pairs                 # keeps onl
 4. Download `<run>_predictions.zip` (Output tab) and score:
    ```bash
    unzip -o sft_predictions.zip -d /tmp/preds && cp /tmp/preds/predictions/* data/eval/predictions/
-   uv run --with mlflow-skinny python -m sqlibrarian.evaluation.score \
-       data/eval/predictions/sft-run2.jsonl data/eval/predictions/sft-run1.jsonl --mlflow
+   uv run python -m sqlibrarian.evaluation.score \
+       data/eval/predictions/sft-run2.jsonl data/eval/predictions/sft-run1.jsonl
    ```
    The table compares the two runs (all / en / ar / mixed). Write the numbers in the tracker.
 5. See what it still gets wrong: open `data/eval/predictions/sft-run2.scores.jsonl`; every line
@@ -157,7 +157,7 @@ afterwards.
 3. **Save Version → Save & Run All (Commit)**, so it keeps running when you close the tab.
 4. When it finishes: download `sft_predictions.zip`, unzip into `data/eval/`, and score:
    ```bash
-   uv run python -m sqlibrarian.evaluation.score data/eval/predictions/*.jsonl --mlflow
+   uv run python -m sqlibrarian.evaluation.score data/eval/predictions/*.jsonl
    ```
 5. **Gate P3:** SFT beats the 4% baseline. Record the numbers in the tracker.
 
