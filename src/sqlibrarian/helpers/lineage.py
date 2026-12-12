@@ -14,7 +14,7 @@ from sqlibrarian.helpers.config import get_settings
 
 def git_commit() -> str:
     """Short commit of the code being run, "+dirty" if there are uncommitted changes."""
-    root = get_settings().project_root
+    root = get_settings().PROJECT_ROOT
     try:
         sha = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],

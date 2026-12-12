@@ -114,7 +114,7 @@ class Orchestrator:
                 " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (identity.user_id, question, lang, r.sql, verdict, r.guard_reason or None,
                  len(r.rows), r.retried, Jsonb(r.timings_ms),
-                 get_settings().served_model_name, r.outcome),
+                 get_settings().SERVED_MODEL_NAME, r.outcome),
             )  # fmt: skip
 
 

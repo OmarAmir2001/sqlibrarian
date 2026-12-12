@@ -89,9 +89,9 @@ def save_flags(app: psycopg.Connection, results: dict[int, list]) -> None:
 
 def run_once() -> dict[int, list]:
     s = get_settings()
-    with psycopg.connect(s.require("checker_db_url")) as records:
+    with psycopg.connect(s.require("CHECKER_DB_URL")) as records:
         results = check_pending(records)
-    with psycopg.connect(s.require("app_db_url")) as app:
+    with psycopg.connect(s.require("APP_DB_URL")) as app:
         save_flags(app, results)
     flagged = sum(1 for flags in results.values() if flags)
     log.info("plan_checker.done", pending=len(results), flagged=flagged)

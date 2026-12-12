@@ -13,23 +13,23 @@ from sqlibrarian.helpers.config import get_settings
 def hub_user() -> str:
     from huggingface_hub import whoami
 
-    token = get_settings().hf_token
+    token = get_settings().secret("HF_TOKEN")
     if not token:
         raise SystemExit("HF_TOKEN is not set: add a write token to .env (or Kaggle secrets)")
     return whoami(token=token)["name"]
 
 
 def dataset_repo() -> str:
-    return f"{hub_user()}/{get_settings().hf_dataset_name}"
+    return f"{hub_user()}/{get_settings().HF_DATASET_NAME}"
 
 
 def model_repo(run_name: str) -> str:
     """e.g. omar/sqlibrarian-sft-run1"""
-    return f"{hub_user()}/{get_settings().hf_model_prefix}-{run_name}"
+    return f"{hub_user()}/{get_settings().HF_MODEL_PREFIX}-{run_name}"
 
 
 def dataset_revision(repo: str) -> str:
     """The Hub commit of a dataset: the data version a training run used."""
     from huggingface_hub import HfApi
 
-    return HfApi(token=get_settings().hf_token).dataset_info(repo).sha or "unknown"
+    return HfApi(token=get_settings().secret("HF_TOKEN")).dataset_info(repo).sha or "unknown"

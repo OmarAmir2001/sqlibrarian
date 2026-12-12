@@ -35,16 +35,16 @@ log = get_logger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     s = get_settings()
-    reader = AsyncConnectionPool(s.require("reader_db_url"), open=False, min_size=1, max_size=10)
-    app_db = AsyncConnectionPool(s.require("app_db_url"), open=False, min_size=1, max_size=5)
-    approver = AsyncConnectionPool(s.require("approver_db_url"), open=False, min_size=1, max_size=3)
+    reader = AsyncConnectionPool(s.require("READER_DB_URL"), open=False, min_size=1, max_size=10)
+    app_db = AsyncConnectionPool(s.require("APP_DB_URL"), open=False, min_size=1, max_size=5)
+    approver = AsyncConnectionPool(s.require("APPROVER_DB_URL"), open=False, min_size=1, max_size=3)
     for pool in (reader, app_db, approver):
         await pool.open()
     generator = getattr(app.state, "generator", None) or Generator()
     app.state.app_pool = app_db
     app.state.approver_pool = approver
     app.state.orchestrator = Orchestrator(generator, reader, app_db)
-    log.info("api.started", model_server=s.model_server_url)
+    log.info("api.started", model_server=s.MODEL_SERVER_URL)
     try:
         yield
     finally:
@@ -78,7 +78,7 @@ async def login(body: LoginRequest, request: Request) -> TokenResponse:
     return TokenResponse(
         access_token=create_token(identity),
         role=identity.role,
-        expires_in_minutes=get_settings().jwt_ttl_minutes,
+        expires_in_minutes=get_settings().JWT_TTL_MINUTES,
     )
 
 

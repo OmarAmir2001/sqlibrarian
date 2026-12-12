@@ -1,6 +1,6 @@
 """Step 2.2 (1-3): generate question + SQL pairs for YOUR schema with Groq's free tier.
 
-Free-tier limits for the generator model (settings.pair_generator_model): 8,000
+Free-tier limits for the generator model (settings.PAIR_GENERATOR_MODEL): 8,000
 tokens a minute and 200,000 a day. One call is about 6,000 tokens, so the script
 waits between calls and stops after --max-calls. Run it once a day; it appends to
 the same file, so nothing is lost between days.
@@ -148,10 +148,10 @@ def main() -> None:
     p.add_argument("--schema", type=Path, default=s.paths.schema)
     p.add_argument("--examples", type=Path, default=s.paths.dev_questions)
     p.add_argument("--out", type=Path, default=s.paths.raw_generated)
-    p.add_argument("--max-calls", type=int, default=s.groq_max_calls_per_day)
+    p.add_argument("--max-calls", type=int, default=s.GROQ_MAX_CALLS_PER_DAY)
     p.add_argument("--pairs-per-call", type=int, default=20)
-    p.add_argument("--wait", type=float, default=s.groq_wait_seconds)
-    p.add_argument("--model", default=s.pair_generator_model)
+    p.add_argument("--wait", type=float, default=s.GROQ_WAIT_SECONDS)
+    p.add_argument("--model", default=s.PAIR_GENERATOR_MODEL)
     p.add_argument("--dry-run", action="store_true", help="print the first prompt, call nothing")
     args = p.parse_args()
 

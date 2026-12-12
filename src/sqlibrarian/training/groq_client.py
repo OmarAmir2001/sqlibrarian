@@ -14,6 +14,6 @@ CALL_ERRORS = (openai.OpenAIError, ValueError, KeyError, TypeError)
 
 def make_client() -> openai.OpenAI:
     s = get_settings()
-    if not s.groq_api_key:
+    if not s.secret("GROQ_API_KEY"):
         raise SystemExit("GROQ_API_KEY is not set: add it to .env (see .env.example)")
-    return openai.OpenAI(base_url=s.pair_generator_base_url, api_key=s.groq_api_key)
+    return openai.OpenAI(base_url=s.PAIR_GENERATOR_BASE_URL, api_key=s.secret("GROQ_API_KEY"))

@@ -28,13 +28,13 @@ SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role,
 def main() -> None:
     configure_logging()
     s = get_settings()
-    password_hash = hash_password(s.require("demo_password"))  # one hash: same password
+    password_hash = hash_password(s.require("DEMO_PASSWORD"))  # one hash: same password
     with psycopg.connect(s.records_dsn) as records:
         students = [r[0] for r in records.execute("SELECT student_id FROM students").fetchall()]
         tas = [r[0] for r in records.execute("SELECT ta_id FROM tas").fetchall()]
     rows = [(str(sid), password_hash, Role.STUDENT, sid, None) for sid in students]
     rows += [(f"ta{tid}", password_hash, Role.TA, None, tid) for tid in tas]
-    with psycopg.connect(s.require("app_db_url")) as app, app.cursor() as cur:
+    with psycopg.connect(s.require("APP_DB_URL")) as app, app.cursor() as cur:
         cur.executemany(UPSERT, rows)
     log.info("users.seeded", students=len(students), tas=len(tas))
 

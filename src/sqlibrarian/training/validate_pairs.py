@@ -175,8 +175,8 @@ def main() -> None:
         psycopg.connect(s.records_dsn) as per_student,
         per_student.cursor() as cur,
     ):
-        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.statement_timeout,))
-        students = check_students(cur, s.validate_check_students)
+        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.STATEMENT_TIMEOUT,))
+        students = check_students(cur, s.VALIDATE_CHECK_STUDENTS)
         titles = conn.execute("SELECT title_en, title_ar FROM courses").fetchall()
         known_courses = {t for row in titles for t in row}
         for line in args.raw.read_text(encoding="utf-8").splitlines():
@@ -202,7 +202,7 @@ def main() -> None:
                 if picks_newest_term(sql):
                     reasons["counts from the newest term"] += 1
                     continue
-                rows = run_readonly(conn, sql, s.statement_timeout)
+                rows = run_readonly(conn, sql, s.STATEMENT_TIMEOUT)
                 if rows is None:
                     reasons["failed to run"] += 1
                     continue
@@ -212,13 +212,13 @@ def main() -> None:
                     reasons["no rows"] += 1
                     continue
                 silent = not has_value(rows) and not tells_someone(
-                    cur, sql, students, s.validate_min_students
+                    cur, sql, students, s.VALIDATE_MIN_STUDENTS
                 )
                 if silent and not not_recorded:
                     reasons["empty for every student"] += 1
                     continue
                 raw_key, lang = normalize_sql(sql), batch_lang(batch)
-                new = localize(conn, sql, lang, n_rows, s.statement_timeout)
+                new = localize(conn, sql, lang, n_rows, s.STATEMENT_TIMEOUT)
                 localized += new != sql
                 sql = new
                 key = normalize_sql(sql)
@@ -226,8 +226,8 @@ def main() -> None:
                 if (key, asked) in seen:
                     reasons["duplicate"] += 1
                     continue
-                cap = (s.max_phrasings_stored_value if reads_stored_value(sql)
-                       else s.max_phrasings_per_sql)  # fmt: skip
+                cap = (s.MAX_PHRASINGS_STORED_VALUE if reads_stored_value(sql)
+                       else s.MAX_PHRASINGS_PER_SQL)  # fmt: skip
                 if phrasings[key, lang] >= cap:
                     reasons["enough phrasings of this SQL"] += 1
                     continue
@@ -251,8 +251,8 @@ def main() -> None:
                 by_key.setdefault(raw_key, row)  # old rewrites hold the SQL before
 
         def to_lang(sql: str, lang: str) -> str:
-            rows = run_readonly(conn, sql, s.statement_timeout) or []
-            return localize(conn, sql, lang, len(rows), s.statement_timeout)
+            rows = run_readonly(conn, sql, s.STATEMENT_TIMEOUT) or []
+            return localize(conn, sql, lang, len(rows), s.STATEMENT_TIMEOUT)
 
         sync_rewrites(args.rewrites, by_key, to_lang)
         per_student.rollback()

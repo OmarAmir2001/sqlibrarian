@@ -47,13 +47,13 @@ def create_token(identity: Identity) -> str:
         "role": identity.role,
         "student_id": identity.student_id,
         "ta_id": identity.ta_id,
-        "exp": datetime.now(UTC) + timedelta(minutes=s.jwt_ttl_minutes),
+        "exp": datetime.now(UTC) + timedelta(minutes=s.JWT_TTL_MINUTES),
     }
-    return jwt.encode(claims, s.require("jwt_secret"), algorithm=ALGORITHM)
+    return jwt.encode(claims, s.require("JWT_SECRET"), algorithm=ALGORITHM)
 
 
 def decode_token(token: str) -> Identity:
-    claims = jwt.decode(token, get_settings().require("jwt_secret"), algorithms=[ALGORITHM])
+    claims = jwt.decode(token, get_settings().require("JWT_SECRET"), algorithms=[ALGORITHM])
     return Identity(
         user_id=int(claims["sub"]),
         role=Role(claims["role"]),

@@ -7,7 +7,7 @@ measures memory, not skill. Two checks:
      an embedding model that understands Arabic and English together (e5)
 
 Only your own pairs need this; Spider and Ar-Spider use other databases.
-The embedding model is settings.embedding_model. Runs on a laptop CPU in a few
+The embedding model is settings.EMBEDDING_MODEL. Runs on a laptop CPU in a few
 minutes for about 4,000 questions (faster on a GPU).
 
 Run:
@@ -38,8 +38,8 @@ def main() -> None:
     p.add_argument("--train", type=Path, default=s.paths.own_pairs_reviewed)
     p.add_argument("--test", type=Path, default=s.paths.test_questions)
     p.add_argument("--out", type=Path, default=s.paths.own_pairs_clean)
-    p.add_argument("--threshold", type=float, default=s.decontamination_threshold)
-    p.add_argument("--model", default=s.embedding_model)
+    p.add_argument("--threshold", type=float, default=s.DECONTAMINATION_THRESHOLD)
+    p.add_argument("--model", default=s.EMBEDDING_MODEL)
     args = p.parse_args()
 
     train, test = read_jsonl(args.train), read_jsonl(args.test)

@@ -2,7 +2,7 @@
 
 Each example is measured the way the model will see it: the chat messages are
 rendered with the model's own chat template and counted with its tokenizer.
-Examples over --max-tokens (settings.max_train_tokens, 2,048) are dropped. Most Spider examples are
+Examples over --max-tokens (settings.MAX_TRAIN_TOKENS, 2,048) are dropped. Most Spider examples are
 far shorter; the long ones are big schemas, and cutting them off mid-schema
 would teach the model from a broken prompt.
 
@@ -32,8 +32,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--data", type=Path, default=s.paths.public)
     p.add_argument("--out", type=Path, default=s.paths.public_filtered)
-    p.add_argument("--model", default=s.base_model, help="whose tokenizer counts the tokens")
-    p.add_argument("--max-tokens", type=int, default=s.max_train_tokens)
+    p.add_argument("--model", default=s.BASE_MODEL, help="whose tokenizer counts the tokens")
+    p.add_argument("--max-tokens", type=int, default=s.MAX_TRAIN_TOKENS)
     args = p.parse_args()
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)

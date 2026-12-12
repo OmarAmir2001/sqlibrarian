@@ -56,9 +56,9 @@ def main() -> None:
     p.add_argument("--out", type=Path, default=s.paths.own_pairs_arabic)
     p.add_argument("--share", type=float, default=0.33)
     p.add_argument("--batch", type=int, default=20)
-    p.add_argument("--max-calls", type=int, default=s.groq_max_calls_per_day)
-    p.add_argument("--wait", type=float, default=s.groq_wait_seconds)
-    p.add_argument("--model", default=s.pair_generator_model)
+    p.add_argument("--max-calls", type=int, default=s.GROQ_MAX_CALLS_PER_DAY)
+    p.add_argument("--wait", type=float, default=s.GROQ_WAIT_SECONDS)
+    p.add_argument("--model", default=s.PAIR_GENERATOR_MODEL)
     args = p.parse_args()
 
     client = make_client()

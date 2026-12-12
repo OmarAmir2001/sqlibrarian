@@ -12,7 +12,7 @@ Rules, in order:
      no SELECT ... INTO, no FOR UPDATE / FOR SHARE
   3. every table is one of the records tables (no pg_catalog, information_schema, ...)
   4. every function is on the allowlist (no pg_sleep, set_config, pg_read_file, dblink, ...)
-  5. LIMIT is added, or lowered to the cap (settings.result_row_limit, 200)
+  5. LIMIT is added, or lowered to the cap (settings.RESULT_ROW_LIMIT, 200)
 """
 
 from dataclasses import dataclass
@@ -105,7 +105,7 @@ def check(sql: str) -> GuardResult:
         if name not in ALLOWED_FUNCTIONS and not isinstance(func, exp.Binary):
             return _refuse(f"function {name}() is not allowed")
 
-    cap = get_settings().result_row_limit
+    cap = get_settings().RESULT_ROW_LIMIT
     limit = tree.args.get("limit")
     current = None
     if limit is not None and isinstance(limit.expression, exp.Literal):

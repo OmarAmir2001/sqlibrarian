@@ -3,7 +3,7 @@ the SQL that ran, and the rows (Gradio 6).
 
     uv run --extra ui python -m sqlibrarian.ui.app        # http://localhost:7860
 
-The UI only calls the API (settings.api_url); every rule (login, row-level security,
+The UI only calls the API (settings.API_URL); every rule (login, row-level security,
 the guard) is enforced there. The login token lives in gr.State, i.e. per browser
 session, never in a module variable shared by all users.
 """
@@ -17,7 +17,7 @@ from sqlibrarian.helpers.log import configure_logging, get_logger
 log = get_logger(__name__)
 
 # One shared HTTP client (no user data in it); the token is sent per request.
-_client = httpx.Client(base_url=get_settings().api_url, timeout=60)
+_client = httpx.Client(base_url=get_settings().API_URL, timeout=60)
 
 TEXT = {
     "title": "SQLibrarian · مساعد السجلات الأكاديمية",

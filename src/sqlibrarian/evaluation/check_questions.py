@@ -42,7 +42,7 @@ def main() -> None:
     items = [json.loads(x) for x in args.questions.read_text("utf-8").splitlines() if x.strip()]
     failures = 0
     with psycopg.connect(s.records_dsn) as conn, conn.cursor() as cur:
-        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.statement_timeout,))
+        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.STATEMENT_TIMEOUT,))
         if args.as_student is not None:
             act_as_student(cur, args.as_student)
         # One line per question is this command's output (stdout), not a log line.

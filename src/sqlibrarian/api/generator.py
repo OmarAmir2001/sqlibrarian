@@ -18,7 +18,7 @@ class Generator:
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         s = get_settings()
         self._client = client or httpx.AsyncClient(
-            base_url=s.model_server_url, timeout=s.model_timeout_seconds
+            base_url=s.MODEL_SERVER_URL, timeout=s.MODEL_TIMEOUT_SECONDS
         )
 
     async def complete(self, messages: list[dict]) -> str:
@@ -27,10 +27,10 @@ class Generator:
             response = await self._client.post(
                 "/chat/completions",
                 json={
-                    "model": s.served_model_name,
+                    "model": s.SERVED_MODEL_NAME,
                     "messages": messages,
                     "temperature": 0,  # the same question gets the same SQL
-                    "max_tokens": s.generation_max_tokens,
+                    "max_tokens": s.GENERATION_MAX_TOKENS,
                 },
             )
             response.raise_for_status()

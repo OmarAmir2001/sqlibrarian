@@ -40,12 +40,12 @@ log = get_logger(__name__)
 def mlflow_env(experiment: str) -> bool:
     """Point MLflow (and the Trainer's MLflow callback) at the tracking server."""
     s = get_settings()
-    if not s.mlflow_tracking_uri:
+    if not s.MLFLOW_TRACKING_URI:
         log.warning("mlflow.not_configured", note="training runs, but nothing is tracked")
         return False
-    os.environ["MLFLOW_TRACKING_URI"] = s.mlflow_tracking_uri
-    os.environ["MLFLOW_TRACKING_USERNAME"] = s.mlflow_tracking_username or ""
-    os.environ["MLFLOW_TRACKING_PASSWORD"] = s.mlflow_tracking_password or ""
+    os.environ["MLFLOW_TRACKING_URI"] = s.MLFLOW_TRACKING_URI
+    os.environ["MLFLOW_TRACKING_USERNAME"] = s.MLFLOW_TRACKING_USERNAME or ""
+    os.environ["MLFLOW_TRACKING_PASSWORD"] = s.secret("MLFLOW_TRACKING_PASSWORD") or ""
     os.environ["MLFLOW_EXPERIMENT_NAME"] = experiment
     return True
 
@@ -104,7 +104,7 @@ def save_bundle(folder: Path, cfg: BaseModel, lineage: dict) -> None:
 def push(folder: Path, repo: str, message: str) -> str:
     from huggingface_hub import HfApi
 
-    api = HfApi(token=get_settings().hf_token)
+    api = HfApi(token=get_settings().secret("HF_TOKEN"))
     api.create_repo(repo, private=True, exist_ok=True)
     info = api.upload_folder(folder_path=str(folder), repo_id=repo, commit_message=message)
     return info.oid if hasattr(info, "oid") else "unknown"
@@ -117,7 +117,7 @@ def train(cfg: SFTRunConfig) -> None:
     from trl import SFTConfig, SFTTrainer
 
     s = get_settings()
-    tracking = mlflow_env(s.mlflow_sft_experiment)
+    tracking = mlflow_env(s.MLFLOW_SFT_EXPERIMENT)
     data_repo = dataset_repo()
     lineage = {
         "git_commit": git_commit(),

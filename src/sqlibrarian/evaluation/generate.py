@@ -3,7 +3,7 @@
 Needs no database: scoring is a separate step (score.py) on a machine that has
 records_db. Runs on a GPU (Kaggle) or, slowly, on a CPU.
 
-    python -m sqlibrarian.evaluation.generate                   # settings.base_model
+    python -m sqlibrarian.evaluation.generate                   # settings.BASE_MODEL
     python -m sqlibrarian.evaluation.generate --model Qwen/Qwen2.5-Coder-3B-Instruct --few-shot
 
 Writes, for a run named <model>[-fewshot]:
@@ -37,7 +37,7 @@ def main() -> None:
     configure_logging()
     s = get_settings()
     p = argparse.ArgumentParser()
-    p.add_argument("--model", default=s.base_model)
+    p.add_argument("--model", default=s.BASE_MODEL)
     p.add_argument("--questions", type=Path, default=s.paths.dev_questions)
     p.add_argument("--schema", type=Path, default=s.paths.schema)
     p.add_argument("--out-dir", type=Path, default=s.paths.predictions)

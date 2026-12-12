@@ -10,7 +10,7 @@ from sqlibrarian.helpers.config import get_settings
 
 
 def _db_up() -> bool:
-    url = get_settings().records_db_url
+    url = get_settings().RECORDS_DB_URL
     if not url:
         return False
     try:

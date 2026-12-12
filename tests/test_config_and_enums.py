@@ -77,12 +77,12 @@ def test_graded_statuses():
 def test_settings_load_without_env_file_and_fail_loudly_on_missing_db(monkeypatch):
     monkeypatch.delenv("RECORDS_DB_URL", raising=False)
     s = Settings(_env_file=None)
-    assert s.base_model.startswith("Qwen/")
-    assert s.paths.schema == s.project_root / "data/eval/schema.txt"
+    assert s.BASE_MODEL.startswith("Qwen/")
+    assert s.paths.schema == s.PROJECT_ROOT / "data/eval/schema.txt"
     with pytest.raises(SystemExit, match="RECORDS_DB_URL"):
         _ = s.records_dsn
 
 
 def test_settings_reject_bad_values():
     with pytest.raises(ValueError):
-        Settings(_env_file=None, max_train_tokens=0)
+        Settings(_env_file=None, MAX_TRAIN_TOKENS=0)

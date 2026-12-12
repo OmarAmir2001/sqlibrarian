@@ -50,7 +50,7 @@ async def run(pool: AsyncConnectionPool, sql: str, identity: Identity) -> QueryR
             await conn.execute("SET TRANSACTION READ ONLY")
             await conn.execute(
                 "SELECT set_config('statement_timeout', %s, true), set_config(%s, %s, true)",
-                (get_settings().statement_timeout, setting, str(value)),
+                (get_settings().STATEMENT_TIMEOUT, setting, str(value)),
             )
             cur = await conn.execute(sql)
             columns = [d.name for d in cur.description or []]

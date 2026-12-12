@@ -25,7 +25,7 @@ class AskRequest(BaseModel):
     @classmethod
     def not_too_long(cls, value: str) -> str:
         value = value.strip()
-        limit = get_settings().question_max_chars
+        limit = get_settings().QUESTION_MAX_CHARS
         if not value:
             raise ValueError("the question is empty")
         if len(value) > limit:

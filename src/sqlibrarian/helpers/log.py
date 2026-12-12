@@ -21,10 +21,10 @@ from sqlibrarian.helpers.config import get_settings
 
 def configure_logging() -> None:
     settings = get_settings()
-    level = logging.getLevelNamesMapping().get(settings.log_level.upper(), logging.INFO)
+    level = logging.getLevelNamesMapping().get(settings.LOG_LEVEL.upper(), logging.INFO)
     renderer = (
         structlog.processors.JSONRenderer(ensure_ascii=False)
-        if settings.log_format == "json"
+        if settings.LOG_FORMAT == "json"
         else structlog.dev.ConsoleRenderer()
     )
     structlog.configure(

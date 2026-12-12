@@ -311,7 +311,7 @@ class VariantChecker:
         self.tables = parse_schema(schema_text)
         self.schemas = {}
         self.cur.execute("SELECT set_config('statement_timeout', %s, true)",
-                         (get_settings().statement_timeout,))  # fmt: skip
+                         (get_settings().STATEMENT_TIMEOUT,))  # fmt: skip
         for i, v in enumerate(variants):
             name = f"sqlib_variant_{i}"
             self.cur.execute(f"CREATE SCHEMA {name}")
@@ -365,13 +365,13 @@ def main() -> None:
     configure_logging()
     p = argparse.ArgumentParser(description="Renamed schema variants.")
     p.add_argument("command", choices=["export-heldout", "show"])
-    p.add_argument("--n", type=int, default=get_settings().schema_variant_count)
+    p.add_argument("--n", type=int, default=get_settings().SCHEMA_VARIANT_COUNT)
     args = p.parse_args()
     if args.command == "export-heldout":
         export_heldout()
     else:
         text = get_settings().paths.schema.read_text("utf-8")
-        seed = get_settings().schema_variant_seed
+        seed = get_settings().SCHEMA_VARIANT_SEED
         for v in make_variants(args.n, seed, text):
             print(v.name, json.dumps(v.tables), json.dumps(v.columns))  # command output
 

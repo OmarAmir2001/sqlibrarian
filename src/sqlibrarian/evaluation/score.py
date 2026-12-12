@@ -168,13 +168,13 @@ def log_mlflow(meta: dict, summary: dict, scores_path: Path) -> None:
     except ImportError as e:
         raise SystemExit("--mlflow needs the mlflow package: uv run --with mlflow ...") from e
     settings = get_settings()
-    if not settings.mlflow_tracking_uri:
+    if not settings.MLFLOW_TRACKING_URI:
         raise SystemExit("--mlflow needs MLFLOW_TRACKING_URI (and username/password) in .env")
     # MLflow reads its login from environment variables; copy them from .env.
-    os.environ["MLFLOW_TRACKING_USERNAME"] = settings.mlflow_tracking_username or ""
-    os.environ["MLFLOW_TRACKING_PASSWORD"] = settings.mlflow_tracking_password or ""
-    mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
-    mlflow.set_experiment(settings.mlflow_baseline_experiment)
+    os.environ["MLFLOW_TRACKING_USERNAME"] = settings.MLFLOW_TRACKING_USERNAME or ""
+    os.environ["MLFLOW_TRACKING_PASSWORD"] = settings.secret("MLFLOW_TRACKING_PASSWORD") or ""
+    mlflow.set_tracking_uri(settings.MLFLOW_TRACKING_URI)
+    mlflow.set_experiment(settings.MLFLOW_BASELINE_EXPERIMENT)
     with mlflow.start_run(run_name=meta.get("run")):
         mlflow.log_params({k: v for k, v in meta.items() if not isinstance(v, int | float)})
         mlflow.log_metrics(
@@ -202,7 +202,7 @@ def main() -> None:
     questions = {q["id"]: q for q in map(json.loads, filter(str.strip, lines))}
     table = []
     with psycopg.connect(get_settings().records_dsn) as conn, conn.cursor() as cur:
-        timeout = get_settings().statement_timeout
+        timeout = get_settings().STATEMENT_TIMEOUT
         cur.execute("SELECT set_config('statement_timeout', %s, true)", (timeout,))
         students = args.students or sample_students(cur)
         if args.variant:

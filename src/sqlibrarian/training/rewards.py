@@ -49,8 +49,8 @@ def training_variants() -> list[Variant]:
     """The renamed schemas push-own used (same settings, same seed: same names)."""
     s = get_settings()
     return make_variants(
-        s.schema_variant_count, s.schema_variant_seed, s.paths.schema.read_text("utf-8"),
-        table_share=s.schema_table_share, column_share=s.schema_column_share,
+        s.SCHEMA_VARIANT_COUNT, s.SCHEMA_VARIANT_SEED, s.paths.schema.read_text("utf-8"),
+        table_share=s.SCHEMA_TABLE_SHARE, column_share=s.SCHEMA_COLUMN_SHARE,
     )  # fmt: skip
 
 
@@ -79,7 +79,7 @@ class ExecutionReward:
             s = get_settings()
             self._conn = psycopg.connect(s.records_dsn)
             cur = self._conn.cursor()
-            cur.execute("SELECT set_config('statement_timeout', %s, false)", (s.statement_timeout,))
+            cur.execute("SELECT set_config('statement_timeout', %s, false)", (s.STATEMENT_TIMEOUT,))
             self._sample = sample_students(cur)[: self.n_students]
             # Our names get a schema too, so every prompt is scored the same way and only
             # the names of its own schema are visible.

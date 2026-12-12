@@ -175,7 +175,7 @@ def check_all(path: Path) -> tuple[list[tuple[int, dict]], list[Problem]]:
     lines = s.paths.dev_questions.read_text("utf-8").splitlines()
     dev_questions = [json.loads(x)["question"] for x in lines if x.strip()]
     with psycopg.connect(s.records_dsn) as conn, conn.cursor() as cur:
-        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.statement_timeout,))
+        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.STATEMENT_TIMEOUT,))
         titles = cur.execute("SELECT title_en, title_ar FROM public.courses").fetchall()
         known_courses = {t for pair in titles for t in pair}
         sample = sample_students(cur)
@@ -196,7 +196,7 @@ def check_all(path: Path) -> tuple[list[tuple[int, dict]], list[Problem]]:
 
 def report(rows: list[tuple[int, dict]], problems: list[Problem]) -> None:
     """Printed, not logged: this is what the command is for."""
-    target = get_settings().test_set_per_lang
+    target = get_settings().TEST_SET_PER_LANG
     for p in problems:
         print(f"row {p.row:4d}  {p.severity:7s}  {p.message}")
     by_lang = Counter(r.get("lang") for _, r in rows)

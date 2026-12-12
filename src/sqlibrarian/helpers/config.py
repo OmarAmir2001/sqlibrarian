@@ -1,19 +1,23 @@
 """All settings, in one typed place.
 
-Values come from environment variables or the .env file in the repo root
-(names are case-insensitive: RECORDS_DB_URL fills records_db_url). Everything
-except secrets has a default, so the same code runs on a laptop and on Kaggle;
-override any of them in .env without touching code. .env.example lists them.
+Values come from environment variables or the .env file in the repo root; a setting's
+name is the same as its .env key (RECORDS_DB_URL). Everything except secrets and
+connections has a default, so the same code runs on a laptop and on Kaggle; override any
+of them in .env without touching code. .env.example lists and explains them all.
+
+Secrets are SecretStr: printing the settings shows ********** instead of the value.
+Read one with s.secret("HF_TOKEN") (None when unset) or s.require("JWT_SECRET") (stops
+with a clear message when unset). The API checks its own required settings at startup.
 
     from sqlibrarian.helpers.config import get_settings
     s = get_settings()
-    s.base_model, s.paths.dev_questions, s.records_dsn
+    s.BASE_MODEL, s.paths.dev_questions, s.records_dsn
 """
 
 from functools import cached_property, lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # src/sqlibrarian/helpers/config.py -> the repo root (also on Kaggle: editable install)
@@ -56,98 +60,108 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=_REPO_ROOT / ".env", extra="ignore")
 
     # --- secrets and connections (no defaults: they live only in .env) -------------
-    records_db_url: str | None = None
-    app_db_url: str | None = None
-    groq_api_key: str | None = None
-    mlflow_tracking_uri: str | None = None
-    mlflow_tracking_username: str | None = None
-    mlflow_tracking_password: str | None = None
-    hf_token: str | None = None  # write token: datasets and models on the Hugging Face Hub
+    RECORDS_DB_URL: str | None = None
+    APP_DB_URL: str | None = None
+    GROQ_API_KEY: SecretStr | None = None
+    MLFLOW_TRACKING_URI: str | None = None
+    MLFLOW_TRACKING_USERNAME: str | None = None
+    MLFLOW_TRACKING_PASSWORD: SecretStr | None = None
+    HF_TOKEN: SecretStr | None = None  # write token: datasets and models on the Hugging Face Hub
     # The API's database roles (row-level security applies to them)
-    reader_db_url: str | None = None
-    approver_db_url: str | None = None
-    checker_db_url: str | None = None
-    jwt_secret: str | None = None
-    demo_password: str | None = None  # one password for every fake user (db/seed_users.py)
+    READER_DB_URL: str | None = None
+    APPROVER_DB_URL: str | None = None
+    CHECKER_DB_URL: str | None = None
+    JWT_SECRET: SecretStr | None = None
+    DEMO_PASSWORD: SecretStr | None = None  # one password for every fake user (db/seed_users.py)
 
     # --- models -----------------------------------------------------------------------
-    base_model: str = "Qwen/Qwen2.5-Coder-1.5B-Instruct"  # chosen at the P0 gate
-    pair_generator_model: str = "openai/gpt-oss-120b"  # writes training pairs (Groq)
-    pair_generator_base_url: str = "https://api.groq.com/openai/v1"
-    embedding_model: str = "intfloat/multilingual-e5-large"  # decontamination
+    BASE_MODEL: str = "Qwen/Qwen2.5-Coder-1.5B-Instruct"  # chosen at the P0 gate
+    PAIR_GENERATOR_MODEL: str = "openai/gpt-oss-120b"  # writes training pairs (Groq)
+    PAIR_GENERATOR_BASE_URL: str = "https://api.groq.com/openai/v1"
+    EMBEDDING_MODEL: str = "intfloat/multilingual-e5-large"  # decontamination
 
     # --- limits -----------------------------------------------------------------------
-    max_train_tokens: int = Field(2048, gt=0)  # longer training examples are dropped
-    statement_timeout: str = "3s"  # every query run against records_db
+    MAX_TRAIN_TOKENS: int = Field(2048, gt=0)  # longer training examples are dropped
+    STATEMENT_TIMEOUT: str = "3s"  # every query run against records_db
     # validate_pairs: when the whole-database answer is only NULLs, at least
-    # `validate_min_students` of `validate_check_students` single students must get a value.
-    validate_check_students: int = Field(30, ge=1)
-    validate_min_students: int = Field(2, ge=1)
+    # `VALIDATE_MIN_STUDENTS` of `VALIDATE_CHECK_STUDENTS` single students must get a value.
+    VALIDATE_CHECK_STUDENTS: int = Field(30, ge=1)
+    VALIDATE_MIN_STUDENTS: int = Field(2, ge=1)
     # validate_pairs: most differently worded questions kept for one SQL, per language.
-    max_phrasings_per_sql: int = Field(5, ge=1)
+    MAX_PHRASINGS_PER_SQL: int = Field(5, ge=1)
     # ...but more for a plain stored-value read (sql_utils.reads_stored_value), e.g. "my GPA"
     # = SELECT cumulative_gpa FROM students: the model needs many wordings to stop computing it.
-    max_phrasings_stored_value: int = Field(20, ge=1)
+    MAX_PHRASINGS_STORED_VALUE: int = Field(20, ge=1)
     # Schema augmentation (training/schema_variants.py): each own pair is also shown under
-    # `schema_aug_copies` renamed schemas, drawn from `schema_variant_count` variants. A
-    # variant renames each table with chance `schema_table_share` and each column with a
-    # synonym with chance `schema_column_share`. Run 9 (2026-11-17): 3 copies at 0.8 (were
+    # `SCHEMA_AUG_COPIES` renamed schemas, drawn from `SCHEMA_VARIANT_COUNT` variants. A
+    # variant renames each table with chance `SCHEMA_TABLE_SHARE` and each column with a
+    # synonym with chance `SCHEMA_COLUMN_SHARE`. Run 9 (2026-11-17): 3 copies at 0.8 (were
     # 2 at 0.6), so our own names are ~40% of what training shows instead of ~60%.
-    schema_variant_count: int = Field(16, gt=0)
-    schema_variant_seed: int = 7
-    schema_aug_copies: int = Field(3, ge=0)
-    schema_table_share: float = Field(0.8, ge=0, le=1)
-    schema_column_share: float = Field(0.8, ge=0, le=1)
-    result_row_limit: int = Field(200, gt=0)  # the guard adds LIMIT 200 to every query
-    groq_max_calls_per_day: int = Field(30, gt=0)  # ~6,000 tokens each, under 200K/day
-    groq_wait_seconds: float = Field(45.0, ge=0)  # between calls, under 8K tokens/minute
-    decontamination_threshold: float = Field(0.9, gt=0, le=1)  # cosine similarity
-    mlflow_baseline_experiment: str = "sqlibrarian-baseline"
-    test_set_per_lang: int = Field(100, gt=0)  # en / ar / mixed questions in the test set
+    SCHEMA_VARIANT_COUNT: int = Field(16, gt=0)
+    SCHEMA_VARIANT_SEED: int = 7
+    SCHEMA_AUG_COPIES: int = Field(3, ge=0)
+    SCHEMA_TABLE_SHARE: float = Field(0.8, ge=0, le=1)
+    SCHEMA_COLUMN_SHARE: float = Field(0.8, ge=0, le=1)
+    RESULT_ROW_LIMIT: int = Field(200, gt=0)  # the guard adds LIMIT 200 to every query
+    GROQ_MAX_CALLS_PER_DAY: int = Field(30, gt=0)  # ~6,000 tokens each, under 200K/day
+    GROQ_WAIT_SECONDS: float = Field(45.0, ge=0)  # between calls, under 8K tokens/minute
+    DECONTAMINATION_THRESHOLD: float = Field(0.9, gt=0, le=1)  # cosine similarity
+    MLFLOW_BASELINE_EXPERIMENT: str = "sqlibrarian-baseline"
+    TEST_SET_PER_LANG: int = Field(100, gt=0)  # en / ar / mixed questions in the test set
 
     # --- Hugging Face Hub (private repos, under the token's user) --------------------
-    hf_dataset_name: str = "sqlibrarian-training-data"  # configs: public, own
-    hf_model_prefix: str = "sqlibrarian"  # models: <prefix>-<run name>
+    HF_DATASET_NAME: str = "sqlibrarian-training-data"  # configs: public, own
+    HF_MODEL_PREFIX: str = "sqlibrarian"  # models: <prefix>-<run name>
 
     # --- training ---------------------------------------------------------------------
-    mlflow_sft_experiment: str = "sqlibrarian-sft"
-    mlflow_grpo_experiment: str = "sqlibrarian-grpo"
+    MLFLOW_SFT_EXPERIMENT: str = "sqlibrarian-sft"
+    MLFLOW_GRPO_EXPERIMENT: str = "sqlibrarian-grpo"
 
     # --- API ---------------------------------------------------------------------------
     # Any OpenAI-compatible server: llama.cpp `llama-server` (CPU, GGUF) or vLLM (GPU).
-    model_server_url: str = "http://localhost:8080/v1"
-    served_model_name: str = "sqlibrarian"  # llama.cpp ignores it; vLLM --served-model-name
-    generation_max_tokens: int = Field(256, gt=0)
-    model_timeout_seconds: float = Field(30.0, gt=0)
-    jwt_ttl_minutes: int = Field(60, gt=0)
-    question_max_chars: int = Field(500, gt=0)
-    api_url: str = "http://localhost:8000"  # where the UI finds the API
+    MODEL_SERVER_URL: str = "http://localhost:8080/v1"
+    SERVED_MODEL_NAME: str = "sqlibrarian"  # llama.cpp ignores it; vLLM --served-model-name
+    GENERATION_MAX_TOKENS: int = Field(256, gt=0)
+    MODEL_TIMEOUT_SECONDS: float = Field(30.0, gt=0)
+    JWT_TTL_MINUTES: int = Field(60, gt=0)
+    QUESTION_MAX_CHARS: int = Field(500, gt=0)
+    API_URL: str = "http://localhost:8000"  # where the UI finds the API
 
     # --- logging ----------------------------------------------------------------------
-    log_level: str = "INFO"
-    log_format: str = "console"  # "console" on a laptop, "json" for machines
+    LOG_LEVEL: str = "INFO"
+    LOG_FORMAT: str = "console"  # "console" on a laptop, "json" for machines
 
-    project_root: Path = _REPO_ROOT
+    PROJECT_ROOT: Path = _REPO_ROOT
 
     @cached_property
     def paths(self) -> Paths:
-        return Paths(self.project_root)
+        return Paths(self.PROJECT_ROOT)
 
     @property
     def records_dsn(self) -> str:
         """RECORDS_DB_URL, or a clear error for scripts that need the database.
         (Optional in the class so GPU scripts on Kaggle, which have no database,
         still load the settings.)"""
-        if not self.records_db_url:
+        if not self.RECORDS_DB_URL:
             raise SystemExit("RECORDS_DB_URL is not set: add it to .env (see .env.example)")
-        return self.records_db_url
+        return self.RECORDS_DB_URL
 
-    def require(self, field: str) -> str:
-        """A setting the running code needs, or a clear error naming it."""
-        value = getattr(self, field)
+    def secret(self, name: str) -> str | None:
+        """A setting's plain value: unwraps a SecretStr, None when it is not set."""
+        value = getattr(self, name)
+        return value.get_secret_value() if isinstance(value, SecretStr) else value
+
+    def require(self, name: str) -> str:
+        """A setting the running code needs (its plain value), or a clear error naming it."""
+        value = self.secret(name)
         if not value:
-            raise SystemExit(f"{field.upper()} is not set: add it to .env (see .env.example)")
+            raise SystemExit(f"{name} is not set: add it to .env (see .env.example)")
         return value
+
+    def missing(self, *names: str) -> list[str]:
+        """Which of these settings are not set: for a startup check that lists them all at once,
+        names only, never values (they may be secrets)."""
+        return [name for name in names if not self.secret(name)]
 
 
 @lru_cache
