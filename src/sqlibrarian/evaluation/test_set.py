@@ -4,6 +4,7 @@
     uv run python -m sqlibrarian.evaluation.test_set template   # creates the empty CSV
     uv run python -m sqlibrarian.evaluation.test_set check      # run as often as you like
     uv run python -m sqlibrarian.evaluation.test_set build      # writes test_questions.jsonl
+    uv run python -m sqlibrarian.evaluation.test_set quality    # how good a test is it?
 
 You edit data/eval/test_questions.csv (Excel: save as "CSV UTF-8"; Google Sheets:
 File > Download > CSV). Columns: lang, difficulty, kind, question, reference_sql,
@@ -27,7 +28,7 @@ import csv
 import json
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from enum import StrEnum
@@ -252,17 +253,78 @@ def build(path: Path, out: Path) -> int:
     return 0
 
 
+def question_shape(sql: str) -> str:
+    """The query with names, titles and numbers removed: two questions with the same shape
+    test the same thing (only the course or the number differs)."""
+    s = re.sub(r"'[^']*'", "'x'", sql)
+    s = re.sub(r"\btitle_(en|ar)\b", "title", s)
+    s = re.sub(r"\b\d+(\.\d+)?\b", "9", s)
+    return " ".join(s.split())
+
+
+def tags(row: dict) -> set[str]:
+    """Tags in the notes column, comma-separated: parallel:P01, arabizi, noisy, multi."""
+    return {t.strip() for t in (row.get("notes") or "").split(",") if t.strip()}
+
+
+def quality(path: Path) -> int:
+    """How good a test is it? Breadth (different question shapes), whether the answer
+    depends on the student (a constant answer can be guessed), table coverage, the
+    deliberate parallel set, and the tagged realistic wordings."""
+    import sqlglot
+
+    rows = [r for _, r in read_rows(path)]
+    shapes = Counter(question_shape(r["reference_sql"]) for r in rows)
+    parallel = defaultdict(list)
+    for r in rows:
+        for tag in tags(r):
+            if tag.startswith("parallel:"):
+                parallel[tag].append(r["lang"])
+    same_answer = []
+    with psycopg.connect(get_settings().records_dsn) as conn, conn.cursor() as cur:
+        students = sample_students(cur)
+        for n, r in enumerate(rows, start=2):
+            answers = set()
+            for sid in students:
+                act_as_student(cur, sid)
+                rows_, _ = run(cur, r["reference_sql"])
+                answers.add(json.dumps(rows_, default=str))
+            if len(answers) == 1:
+                same_answer.append(n)
+        conn.rollback()
+    tables = Counter(
+        t.name for r in rows
+        for t in sqlglot.parse_one(r["reference_sql"], read="postgres").find_all(sqlglot.exp.Table)
+    )  # fmt: skip
+    tag_counts = Counter(t.split(":")[0] for r in rows for t in tags(r))
+    complete = sum(sorted(langs) == ["ar", "en", "mixed"] for langs in parallel.values())
+    # The command's output: a report, not log lines
+    print(f"questions                     {len(rows)}")
+    print(f"different question shapes     {len(shapes)}")
+    print(f"parallel sets (en+ar+mixed)   {complete} of {len(parallel)}")
+    print(f"answer depends on the student {len(rows) - len(same_answer)} "
+          f"({100 * (len(rows) - len(same_answer)) / len(rows):.0f}%)")  # fmt: skip
+    print(f"  same answer for all 5       rows {same_answer}")
+    print(f"tags                          {dict(tag_counts)}")
+    print(f"tables used (questions)       {dict(tables.most_common())}")
+    print(f"kinds                         {dict(Counter(r['kind'] for r in rows))}")
+    print(f"difficulty                    {dict(Counter(r['difficulty'] for r in rows))}")
+    return 0
+
+
 def main() -> None:
     configure_logging()
     paths = get_settings().paths
     p = argparse.ArgumentParser(description="Write, check and build the test set.")
-    p.add_argument("command", choices=["template", "check", "build"])
+    p.add_argument("command", choices=["template", "check", "build", "quality"])
     p.add_argument("--file", type=Path, default=paths.test_questions_csv, help="the CSV")
     p.add_argument("--out", type=Path, default=paths.test_questions, help="build output")
     args = p.parse_args()
     if args.command == "template":
         template()
         raise SystemExit(0)
+    if args.command == "quality":
+        raise SystemExit(quality(args.file))
     raise SystemExit(check(args.file) if args.command == "check" else build(args.file, args.out))
 
 
