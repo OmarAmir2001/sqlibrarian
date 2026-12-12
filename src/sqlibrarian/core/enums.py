@@ -144,6 +144,13 @@ class QuestionKind(StrEnum):
     OTHER = "other"
 
 
+class Decision(StrEnum):
+    """A TA's decision on a study plan (UC4)."""
+
+    APPROVE = "approve"
+    REJECT = "reject"
+
+
 class Role(StrEnum):
     """app_db.users.role"""
 

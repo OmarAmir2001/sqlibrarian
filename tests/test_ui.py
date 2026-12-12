@@ -18,7 +18,18 @@ def test_login_returns_the_token_for_this_session_only():
 
 
 def test_wrong_password_is_a_clear_error():
-    fake_api(lambda r: httpx.Response(401, json={"detail": "wrong username or password"}))
+    fake_api(
+        lambda r: httpx.Response(
+            401,
+            json={
+                "error": {
+                    "code": "unauthorized",
+                    "message": "wrong username or password",
+                    "details": [],
+                }
+            },
+        )
+    )
     with pytest.raises(gr.Error):
         app.login("238834", "bad")
 
@@ -44,7 +55,18 @@ def test_no_rows_hides_the_table_but_keeps_the_answer():
     ("status", "words"), [(401, "expired"), (422, "can't be sent"), (500, "HTTP 500")]
 )
 def test_api_errors_become_human_messages(status, words):
-    fake_api(lambda r: httpx.Response(status, json={"detail": [{"msg": "too long"}]}))
+    fake_api(
+        lambda r: httpx.Response(
+            status,
+            json={
+                "error": {
+                    "code": "validation_error",
+                    "message": "Some fields are missing or invalid.",
+                    "details": [{"field": "question", "problem": "too long"}],
+                }
+            },
+        )
+    )
     with pytest.raises(gr.Error, match=words):
         app.ask("q", "t0k")
 

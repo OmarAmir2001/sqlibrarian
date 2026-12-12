@@ -1,3 +1,4 @@
+# src/sqlibrarian/services/ask.py
 """One question, start to finish (UC1/UC2):
 
     question -> build_messages -> model -> extract_sql -> guard -> run under RLS
@@ -12,17 +13,17 @@ import time
 from dataclasses import dataclass, field
 from functools import cached_property
 
-from psycopg.types.json import Jsonb
-from psycopg_pool import AsyncConnectionPool
-
-from sqlibrarian.api import guard, runner
-from sqlibrarian.api.composer import answer_language, compose
-from sqlibrarian.api.generator import Generator, ModelError
-from sqlibrarian.api.identity import Identity
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import AskOutcome
+from sqlibrarian.core.errors import QueryError, UnavailableError
 from sqlibrarian.core.log import get_logger
 from sqlibrarian.prompts import build_messages, build_retry_messages, extract_sql
+from sqlibrarian.providers.llm.base import SqlModel
+from sqlibrarian.repositories.query_log import QueryLogRepository
+from sqlibrarian.repositories.records import RecordsRepository
+from sqlibrarian.services import guard
+from sqlibrarian.services.composer import answer_language, compose
+from sqlibrarian.services.identity import Identity
 
 log = get_logger(__name__)
 
@@ -39,13 +40,13 @@ class AskResult:
     guard_reason: str = ""
 
 
-class Orchestrator:
+class AskService:
     def __init__(
-        self, generator: Generator, reader_pool: AsyncConnectionPool, app_pool: AsyncConnectionPool
+        self, model: SqlModel, records: RecordsRepository, query_log: QueryLogRepository
     ) -> None:
-        self.generator = generator
-        self.reader_pool = reader_pool
-        self.app_pool = app_pool
+        self.model = model
+        self.records = records
+        self.query_log = query_log
 
     @cached_property
     def schema_text(self) -> str:
@@ -56,6 +57,7 @@ class Orchestrator:
         result = await self._answer(question, identity, timings)
         result.timings_ms = timings
         await self._log(question, identity, result)
+        # Ids and counts only: never the question's rows
         log.info(
             "ask.done", user=identity.user_id, outcome=result.outcome, rows=len(result.rows),
             retried=result.retried, **{f"ms_{k}": v for k, v in timings.items()},
@@ -66,12 +68,14 @@ class Orchestrator:
         messages = build_messages(self.schema_text, question)
         retried = False
         for attempt in range(2):  # the first try and at most one retry
+            # 1. The model writes one query
             try:
                 with _timer(timings, "generate" if attempt == 0 else "generate_retry"):
-                    sql = extract_sql(await self.generator.complete(messages))
-            except ModelError as e:
+                    sql = extract_sql(await self.model.complete(messages))
+            except UnavailableError as e:
                 log.warning("ask.model_error", error=str(e))
                 return self._done(question, AskOutcome.MODEL_ERROR, retried=retried)
+            # 2. The guard: one SELECT on allowed tables, or nothing runs
             with _timer(timings, "guard"):
                 verdict = guard.check(sql)
             if not verdict.ok:
@@ -79,10 +83,11 @@ class Orchestrator:
                     question, AskOutcome.REJECTED, sql=sql or None, retried=retried,
                     guard_reason=verdict.reason,
                 )  # fmt: skip
+            # 3. Run the guard's version as this user; a database error gets one retry
             try:
                 with _timer(timings, "run" if attempt == 0 else "run_retry"):
-                    data = await runner.run(self.reader_pool, verdict.sql, identity)
-            except runner.QueryError as e:
+                    data = await self.records.run(verdict.sql, identity)
+            except QueryError as e:
                 if attempt == 0:
                     messages, retried = build_retry_messages(messages, verdict.sql, str(e)), True
                     continue
@@ -100,22 +105,17 @@ class Orchestrator:
         return AskResult(answer=answer, outcome=outcome, **kw)
 
     async def _log(self, question: str, identity: Identity, r: AskResult) -> None:
-        """query_log: never the rows."""
         verdict = None
         if r.outcome is AskOutcome.REJECTED:
             verdict = "rejected"
         elif r.sql:
             verdict = "allowed"
-        lang = answer_language(question)
-        async with self.app_pool.connection() as conn:
-            await conn.execute(
-                "INSERT INTO query_log (user_id, question, language, generated_sql, guard_verdict,"
-                " guard_reason, row_count, retried, timings_ms, model_version, outcome)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                (identity.user_id, question, lang, r.sql, verdict, r.guard_reason or None,
-                 len(r.rows), r.retried, Jsonb(r.timings_ms),
-                 get_settings().SERVED_MODEL_NAME, r.outcome),
-            )  # fmt: skip
+        await self.query_log.add(
+            user_id=identity.user_id, question=question, language=answer_language(question),
+            sql=r.sql, verdict=verdict, guard_reason=r.guard_reason or None,
+            row_count=len(r.rows), retried=r.retried, timings_ms=r.timings_ms,
+            model_version=get_settings().SERVED_MODEL_NAME, outcome=r.outcome,
+        )  # fmt: skip
 
 
 class _timer:

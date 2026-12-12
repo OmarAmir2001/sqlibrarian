@@ -9,10 +9,10 @@ DEMO_PASSWORD from .env: the people are fake, and this is a demo. Safe to run ag
 
 import psycopg
 
-from sqlibrarian.api.identity import hash_password
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import Role
 from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.services.identity import hash_password
 
 log = get_logger(__name__)
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from sqlibrarian.api.guard import ALLOWED_TABLES
+from sqlibrarian.services.guard import ALLOWED_TABLES
 from sqlibrarian.training.sql_utils import filters_by_student, is_single_select
 
 EVAL = Path(__file__).resolve().parents[1] / "data/eval"

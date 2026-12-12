@@ -1,25 +1,12 @@
-"""Request and response shapes: the API contract, validated at the boundary."""
-
+# src/sqlibrarian/api/schemas/ask.py
 from pydantic import BaseModel, Field, field_validator
 
 from sqlibrarian.core.config import get_settings
-from sqlibrarian.core.enums import AskOutcome, Role
-
-
-class LoginRequest(BaseModel):
-    username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=1, max_length=128)
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    role: Role
-    expires_in_minutes: int
+from sqlibrarian.core.enums import AskOutcome
 
 
 class AskRequest(BaseModel):
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, examples=["What's my GPA?", "انا جبت كام في Calculus؟"])
 
     @field_validator("question")
     @classmethod

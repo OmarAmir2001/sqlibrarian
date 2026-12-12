@@ -44,13 +44,14 @@ TEXT = {
 
 
 def _detail(response: httpx.Response) -> str:
+    """The API's one error shape: {"error": {"code", "message", "details": [{field, problem}]}}.
+    Field problems when there are any (a question too long), else the message."""
     try:
-        detail = response.json().get("detail")
+        error = response.json().get("error") or {}
     except ValueError:
         return ""
-    if isinstance(detail, list):  # FastAPI validation errors
-        return "; ".join(str(d.get("msg", "")) for d in detail)
-    return str(detail or "")
+    problems = [str(d.get("problem", "")) for d in error.get("details") or []]
+    return "; ".join(problems) if problems else str(error.get("message") or "")
 
 
 def login(username: str, password: str) -> tuple[str | None, str]:

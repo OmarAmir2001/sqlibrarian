@@ -1,3 +1,4 @@
+# src/sqlibrarian/providers/llm/openai_compatible.py
 """Asks the model for SQL through an OpenAI-compatible chat API.
 
 The same client works for llama.cpp's `llama-server` (CPU, GGUF: development, CI, demo)
@@ -8,13 +9,14 @@ setting (MODEL_SERVER_URL, SERVED_MODEL_NAME), not code.
 import httpx
 
 from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.errors import UnavailableError
 
 
-class ModelError(Exception):
+class ModelUnavailableError(UnavailableError):
     """The model server is down, too slow, or answered with something unusable."""
 
 
-class Generator:
+class OpenAICompatibleModel:
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         s = get_settings()
         self._client = client or httpx.AsyncClient(
@@ -36,7 +38,7 @@ class Generator:
             response.raise_for_status()
             return response.json()["choices"][0]["message"]["content"] or ""
         except (httpx.HTTPError, KeyError, IndexError, ValueError) as e:
-            raise ModelError(f"model server: {type(e).__name__}") from e
+            raise ModelUnavailableError(f"model server: {type(e).__name__}") from e
 
     async def aclose(self) -> None:
         await self._client.aclose()
