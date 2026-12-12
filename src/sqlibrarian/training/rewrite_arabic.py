@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/rewrite_arabic.py
 """Step 2.2 (6): add Egyptian Arabic and mixed Arabic/English versions.
 
 Takes about a third of your validated pairs and asks the model to rewrite

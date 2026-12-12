@@ -1,3 +1,4 @@
+# src/sqlibrarian/evaluation/db.py
 """Database helpers shared by the evaluation scripts.
 
 Until row-level security exists (P2), "what one student sees" is imitated with

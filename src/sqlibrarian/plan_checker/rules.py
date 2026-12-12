@@ -1,3 +1,4 @@
+# src/sqlibrarian/plan_checker/rules.py
 """The plan rules (UC3), as plain Python: no model involved (SDD decision).
 
 A plan is the courses a student wants next term. Three rules, with the same meaning the

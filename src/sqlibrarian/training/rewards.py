@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/rewards.py
 """Step 7.2: the GRPO reward, by running each generated query against records_db.
 
 GRPO samples several answers per question and pushes the model toward the better ones.

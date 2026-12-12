@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/export.py
 """Step 8: turn a merged model into a small GGUF file for llama.cpp (CPU serving, CI, demo).
 
     python -m sqlibrarian.training.export --model runs/sft-run1/merged --run-name sft-run1

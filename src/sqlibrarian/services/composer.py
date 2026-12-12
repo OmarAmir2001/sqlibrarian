@@ -1,3 +1,4 @@
+# src/sqlibrarian/services/composer.py
 """Turns a query result into a short answer, in the question's language (SDD: bilingual
 templates, no second model call, so an answer can never invent a number)."""
 

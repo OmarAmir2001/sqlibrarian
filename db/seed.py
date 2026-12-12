@@ -1,3 +1,4 @@
+# db/seed.py
 """Fill records_db with fake TAs, students, enrollments, plans, warnings and excuses.
 
 Everything here is invented. The only real inputs are the course catalog and rules

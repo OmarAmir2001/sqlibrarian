@@ -1,3 +1,4 @@
+# src/sqlibrarian/services/guard.py
 """The SQL guard (SDD): only harmless reads of allowed tables ever reach the database.
 
 Row-level security is what keeps students apart; the guard is the second wall. It

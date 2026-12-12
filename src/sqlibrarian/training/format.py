@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/format.py
 """Step 3: turn question/SQL pairs into training examples, and mix the training set.
 
 Every example is a conversational *prompt-completion* pair built with the one

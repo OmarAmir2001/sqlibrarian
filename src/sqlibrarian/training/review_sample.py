@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/review_sample.py
 """Step 2.2 (7): review a random sample by hand, then apply your decisions.
 
 1) Make the sheet:

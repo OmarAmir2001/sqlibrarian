@@ -1,3 +1,4 @@
+# src/sqlibrarian/core/hub.py
 """Hugging Face Hub names, resolved once from the token's user.
 
 Imports huggingface_hub only inside the functions, so code that never touches the Hub

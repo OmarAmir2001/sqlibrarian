@@ -1,3 +1,4 @@
+# src/sqlibrarian/core/lineage.py
 """What produced an artifact: the code commit and a fingerprint of the data.
 
 Every training run tags itself with these (MLflow tags, Hub commit messages), so

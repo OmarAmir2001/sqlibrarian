@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/decontaminate.py
 """Step 2.2 (8): remove training pairs that are too close to the test set.
 
 If a training question is almost the same as a test question, the test

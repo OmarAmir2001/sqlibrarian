@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/validate_pairs.py
 """Step 2.2 (4-5): keep only pairs whose SQL is safe, runs, and returns rows;
 then remove duplicates.
 

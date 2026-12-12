@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/generate_pairs.py
 """Step 2.2 (1-3): generate question + SQL pairs for YOUR schema with Groq's free tier.
 
 Free-tier limits for the generator model (settings.PAIR_GENERATOR_MODEL): 8,000

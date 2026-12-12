@@ -1,3 +1,4 @@
+# src/sqlibrarian/evaluation/score.py
 """Score predictions by execution: does the model's SQL return the same rows as the
 reference SQL?
 

@@ -1,3 +1,4 @@
+# src/sqlibrarian/core/enums.py
 """Every fixed set of values the code uses, written once.
 
 All are StrEnum: a member IS its string (f"{x}" gives "passed"), so it equals what

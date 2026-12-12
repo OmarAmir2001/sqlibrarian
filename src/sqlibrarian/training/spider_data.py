@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/spider_data.py
 """Step 2.1: turn Spider and Ar-Spider into chat examples.
 
 Every question in both datasets has a `db_id`: the name of the database it

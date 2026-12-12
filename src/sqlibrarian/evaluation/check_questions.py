@@ -1,3 +1,4 @@
+# src/sqlibrarian/evaluation/check_questions.py
 """Run every reference query in a question file and report errors and results.
 
     uv run python -m sqlibrarian.evaluation.check_questions data/eval/dev_questions.jsonl

@@ -1,3 +1,4 @@
+# src/sqlibrarian/core/log.py
 """Structured logging with structlog.
 
 Every script calls configure_logging() once, then logs events with fields:

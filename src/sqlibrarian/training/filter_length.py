@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/filter_length.py
 """Drop training examples that are too long for the model's context during training.
 
 Each example is measured the way the model will see it: the chat messages are

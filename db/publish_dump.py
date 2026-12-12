@@ -1,3 +1,4 @@
+# db/publish_dump.py
 """Export records_db (fake data only) and upload it to the private HF dataset, so the
 GRPO notebook can run the same database inside Kaggle.
 

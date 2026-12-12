@@ -1,3 +1,4 @@
+# db/export_schema.py
 """Write data/eval/schema.txt: the description of records_db that the model reads.
 
 It is built from the live database, so it always matches what queries run against:

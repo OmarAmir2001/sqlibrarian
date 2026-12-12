@@ -1,3 +1,4 @@
+# db/seed_users.py
 """Create login accounts in app_db for every fake student and TA.
 
     uv run python db/seed_users.py

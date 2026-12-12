@@ -1,3 +1,4 @@
+# src/sqlibrarian/ui/app.py
 """Student tab: log in, ask a question in Arabic, English or a mix, see the answer,
 the SQL that ran, and the rows (Gradio 6).
 

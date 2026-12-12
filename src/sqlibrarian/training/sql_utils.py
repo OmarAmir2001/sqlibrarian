@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/sql_utils.py
 """Small helpers shared by the data scripts."""
 
 import sqlglot

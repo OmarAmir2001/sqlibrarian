@@ -1,3 +1,4 @@
+# src/sqlibrarian/evaluation/test_set.py
 """Write the test set in a spreadsheet, check it as you go, then build the frozen file.
 
     uv run python -m sqlibrarian.evaluation.test_set template   # creates the empty CSV

@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/schema_variants.py
 """Renamed copies of the database, so the model learns to READ the schema, not remember it.
 
 A model fine-tuned on one schema learns its names as habits (`cumulative_gpa`,

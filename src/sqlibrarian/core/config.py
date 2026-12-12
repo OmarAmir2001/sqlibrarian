@@ -1,3 +1,4 @@
+# src/sqlibrarian/core/config.py
 """All settings, in one typed place.
 
 Values come from environment variables or the .env file in the repo root; a setting's

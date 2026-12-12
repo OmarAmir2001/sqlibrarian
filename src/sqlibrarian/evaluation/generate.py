@@ -1,3 +1,4 @@
+# src/sqlibrarian/evaluation/generate.py
 """Make a model answer every question with SQL, and save what it wrote.
 
 Needs no database: scoring is a separate step (score.py) on a machine that has

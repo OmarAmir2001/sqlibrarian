@@ -1,3 +1,4 @@
+# src/sqlibrarian/plan_checker/run.py
 """The plan checker job (UC3): read every pending plan, apply the rules, store the flags.
 
     uv run python -m sqlibrarian.plan_checker.run --once          # check now

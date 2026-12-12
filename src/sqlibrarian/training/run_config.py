@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/run_config.py
 """Training runs are described by YAML files in configs/, checked when loaded.
 
 A typo or a value out of range stops the run before any GPU time is spent

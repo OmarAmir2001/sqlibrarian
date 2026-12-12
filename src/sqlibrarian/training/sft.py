@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/sft.py
 """Step 5: LoRA supervised fine-tuning (Kaggle, one T4).
 
     python -m sqlibrarian.training.sft --config configs/sft_run1.yaml
