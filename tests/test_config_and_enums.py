@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from sqlibrarian.helpers.config import Settings
-from sqlibrarian.helpers.enums import (
+from sqlibrarian.core.config import Settings
+from sqlibrarian.core.enums import (
     AcademicStanding,
     AskOutcome,
     EnrollmentStatus,

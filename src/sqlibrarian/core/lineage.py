@@ -9,7 +9,7 @@ import json
 import subprocess
 from collections.abc import Iterable
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 
 def git_commit() -> str:

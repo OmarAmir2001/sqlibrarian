@@ -29,8 +29,8 @@ import psycopg
 import sqlglot
 from sqlglot.tokens import TokenType
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 

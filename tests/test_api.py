@@ -13,7 +13,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDENT, OTHER_STUDENT, TA = "238834", 233610, "ta10"

@@ -14,8 +14,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg_pool import AsyncConnectionPool
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import Role
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import Role
 
 ALGORITHM = "HS256"
 _bearer = HTTPBearer(auto_error=False)

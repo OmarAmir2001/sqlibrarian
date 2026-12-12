@@ -1,0 +1,14 @@
+[
+  {
+    "question": "How many courses did I pass in spring 2025?",
+    "sql": "SELECT COUNT(*) FROM enrollments e JOIN terms t ON t.term_id = e.term_id WHERE t.year = 2025 AND t.season = 'spring' AND e.status = 'passed'"
+  },
+  {
+    "question": "ما المقررات التي حصلت فيها على تقدير A+؟",
+    "sql": "SELECT c.course_code, c.title_ar FROM enrollments e JOIN courses c ON c.course_code = e.course_code WHERE e.letter_grade = 'A+'"
+  },
+  {
+    "question": "عندي كام مادة elective لحد دلوقتي؟",
+    "sql": "SELECT COUNT(DISTINCT e.course_code) FROM enrollments e JOIN courses c ON c.course_code = e.course_code WHERE e.status = 'passed' AND NOT c.is_required"
+  }
+]

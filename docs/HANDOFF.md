@@ -206,8 +206,8 @@ locally (it gets killed and takes the database containers down; restart them wit
 | Monitoring | `api/metrics.py`, `infra/prometheus.yml`, `infra/grafana/` | request count/latency by outcome, guard refusals, retries |
 | Release | Hub model card, CPU demo Space, README video | |
 
-Write new code the same way as the rest: settings in `helpers/config.py`, fixed values in
-`helpers/enums.py`, `structlog` via `helpers/log.py`, prompts only in `helpers/prompt.py`, tests next to it.
+Write new code the same way as the rest: settings in `core/config.py`, fixed values in
+`core/enums.py`, `structlog` via `core/log.py`, prompts only in `core/prompt.py`, tests next to it.
 
 ## 5. Decisions from today to review
 
@@ -223,7 +223,7 @@ Write new code the same way as the rest: settings in `helpers/config.py`, fixed 
 ## 6. Where things are
 
 ```
-src/sqlibrarian/helpers/   config (all settings), enums, log, prompt, lineage, hub
+src/sqlibrarian/core/   config (all settings), enums, log, prompt, lineage, hub
 src/sqlibrarian/api/       guard, runner, generator, composer, orchestrator, identity, approvals, main
 src/sqlibrarian/training/  generate/validate pairs, rewrite, review, decontaminate, format, sft, grpo, rewards, export
 src/sqlibrarian/evaluation/ generate, score (judge), check_questions, test_set, db

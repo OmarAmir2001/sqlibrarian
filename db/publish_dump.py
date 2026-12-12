@@ -13,10 +13,10 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.hub import dataset_repo
-from sqlibrarian.helpers.lineage import git_commit
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.hub import dataset_repo
+from sqlibrarian.core.lineage import git_commit
+from sqlibrarian.core.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 

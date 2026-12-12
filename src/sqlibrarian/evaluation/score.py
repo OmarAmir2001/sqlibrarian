@@ -33,10 +33,10 @@ from pathlib import Path
 
 import psycopg
 
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import Lang, ScoreStatus
+from sqlibrarian.core.log import configure_logging, get_logger
 from sqlibrarian.evaluation.db import act_as_student, sample_students, show_variant
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import Lang, ScoreStatus
-from sqlibrarian.helpers.log import configure_logging, get_logger
 from sqlibrarian.training.sql_utils import is_single_select
 
 log = get_logger(__name__)

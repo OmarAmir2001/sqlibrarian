@@ -7,7 +7,7 @@ setting (MODEL_SERVER_URL, SERVED_MODEL_NAME), not code.
 
 import httpx
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 
 class ModelError(Exception):

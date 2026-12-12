@@ -13,9 +13,9 @@ from collections import defaultdict
 
 import psycopg
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import EnrollmentStatus, PlanStatus, TermType
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import EnrollmentStatus, PlanStatus, TermType
+from sqlibrarian.core.log import configure_logging, get_logger
 from sqlibrarian.plan_checker.rules import Catalog, StudentRecord, check_plan
 
 log = get_logger(__name__)

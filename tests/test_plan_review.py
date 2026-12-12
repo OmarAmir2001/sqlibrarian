@@ -7,7 +7,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 from sqlibrarian.plan_checker.rules import Catalog, StudentRecord, check_plan
 
 ROOT = Path(__file__).resolve().parents[1]

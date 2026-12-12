@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import sqlglot
 from sqlglot import exp
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 ALLOWED_TABLES = frozenset({
     "terms", "courses", "prerequisites", "course_offerings", "registration_policy",

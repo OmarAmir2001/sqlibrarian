@@ -14,8 +14,8 @@ import psycopg
 from psycopg_pool import AsyncConnectionPool
 
 from sqlibrarian.api.identity import Identity
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import Role
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import Role
 
 
 class QueryError(Exception):

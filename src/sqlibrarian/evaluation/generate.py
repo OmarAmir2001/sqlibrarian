@@ -22,9 +22,9 @@ import transformers
 from packaging.version import Version
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.log import configure_logging, get_logger
-from sqlibrarian.helpers.prompt import FEW_SHOT, PROMPT_VERSION, build_messages, extract_sql
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.prompts import PROMPT_VERSION, build_messages, extract_sql, sql_prompt
 
 log = get_logger(__name__)
 
@@ -41,7 +41,11 @@ def main() -> None:
     p.add_argument("--questions", type=Path, default=s.paths.dev_questions)
     p.add_argument("--schema", type=Path, default=s.paths.schema)
     p.add_argument("--out-dir", type=Path, default=s.paths.predictions)
-    p.add_argument("--few-shot", action="store_true", help="add the 3 FEW_SHOT examples")
+    p.add_argument(
+        "--few-shot",
+        action="store_true",
+        help="add the few-shot examples (prompts/sql/<version>/few_shot.json)",
+    )
     p.add_argument("--run-name", help="name for the output files (default: from the model)")
     p.add_argument("--max-new-tokens", type=int, default=256)
     p.add_argument("--limit", type=int, help="only the first N questions (quick test)")
@@ -50,7 +54,7 @@ def main() -> None:
     questions = [json.loads(x) for x in args.questions.read_text("utf-8").splitlines() if x.strip()]
     questions = questions[: args.limit] if args.limit else questions
     schema = args.schema.read_text("utf-8")
-    examples = FEW_SHOT if args.few_shot else None
+    examples = sql_prompt().few_shot if args.few_shot else None
 
     cuda = torch.cuda.is_available()
     device = "cuda" if cuda else "cpu"

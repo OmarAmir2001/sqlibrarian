@@ -3,7 +3,7 @@ templates, no second model call, so an answer can never invent a number)."""
 
 import re
 
-from sqlibrarian.helpers.enums import AskOutcome, Lang
+from sqlibrarian.core.enums import AskOutcome, Lang
 
 _ARABIC = re.compile(r"[؀-ۿ]")
 

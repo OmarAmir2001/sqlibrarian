@@ -66,7 +66,7 @@ def create_schema_views(cur: psycopg.Cursor, schema: str, variant) -> None:
     """A schema holding every table under the variant's names (training/schema_variants.py),
     personal tables limited to the current student (STUDENT_ROWS). Not committed by the
     callers, so it disappears with the transaction."""
-    from sqlibrarian.helpers.config import get_settings
+    from sqlibrarian.core.config import get_settings
     from sqlibrarian.training.schema_variants import parse_schema, view_ddl
 
     tables = parse_schema(get_settings().paths.schema.read_text("utf-8"))

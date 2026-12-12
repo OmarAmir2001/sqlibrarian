@@ -25,8 +25,8 @@ from sqlibrarian.api.generator import Generator
 from sqlibrarian.api.identity import CurrentUser, authenticate, create_token
 from sqlibrarian.api.orchestrator import Orchestrator
 from sqlibrarian.api.schemas import AskRequest, AskResponse, LoginRequest, TokenResponse
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 

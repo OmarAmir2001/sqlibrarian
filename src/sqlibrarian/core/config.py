@@ -9,7 +9,7 @@ Secrets are SecretStr: printing the settings shows ********** instead of the val
 Read one with s.secret("HF_TOKEN") (None when unset) or s.require("JWT_SECRET") (stops
 with a clear message when unset). The API checks its own required settings at startup.
 
-    from sqlibrarian.helpers.config import get_settings
+    from sqlibrarian.core.config import get_settings
     s = get_settings()
     s.BASE_MODEL, s.paths.dev_questions, s.records_dsn
 """
@@ -20,7 +20,7 @@ from pathlib import Path
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# src/sqlibrarian/helpers/config.py -> the repo root (also on Kaggle: editable install)
+# src/sqlibrarian/core/config.py -> the repo root (also on Kaggle: editable install)
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -116,6 +116,9 @@ class Settings(BaseSettings):
     # --- training ---------------------------------------------------------------------
     MLFLOW_SFT_EXPERIMENT: str = "sqlibrarian-sft"
     MLFLOW_GRPO_EXPERIMENT: str = "sqlibrarian-grpo"
+
+    # --- prompts (src/sqlibrarian/prompts/<name>/<version>/) --------------------------
+    SQL_PROMPT_VERSION: str = "v1"  # every trained model learned one version: change with care
 
     # --- API ---------------------------------------------------------------------------
     # Any OpenAI-compatible server: llama.cpp `llama-server` (CPU, GGUF) or vLLM (GPU).

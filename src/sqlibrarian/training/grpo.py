@@ -22,11 +22,11 @@ import argparse
 import time
 from pathlib import Path
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.hub import dataset_repo, dataset_revision, model_repo
-from sqlibrarian.helpers.lineage import git_commit
-from sqlibrarian.helpers.log import configure_logging, get_logger
-from sqlibrarian.helpers.prompt import PROMPT_VERSION
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.hub import dataset_repo, dataset_revision, model_repo
+from sqlibrarian.core.lineage import git_commit
+from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.prompts import PROMPT_VERSION
 from sqlibrarian.training.format import OWN_CONFIG
 from sqlibrarian.training.rewards import ORIGINAL, ExecutionReward
 from sqlibrarian.training.run_config import GRPORunConfig, load_run_config

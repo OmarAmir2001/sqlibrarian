@@ -16,9 +16,9 @@ from pathlib import Path
 
 from datasets import Dataset, DatasetDict, load_dataset
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.log import configure_logging, get_logger
-from sqlibrarian.helpers.prompt import build_messages
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.prompts import build_messages
 
 log = get_logger(__name__)
 

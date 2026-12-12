@@ -19,10 +19,10 @@ from sqlibrarian.api import guard, runner
 from sqlibrarian.api.composer import answer_language, compose
 from sqlibrarian.api.generator import Generator, ModelError
 from sqlibrarian.api.identity import Identity
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import AskOutcome
-from sqlibrarian.helpers.log import get_logger
-from sqlibrarian.helpers.prompt import build_messages, build_retry_messages, extract_sql
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import AskOutcome
+from sqlibrarian.core.log import get_logger
+from sqlibrarian.prompts import build_messages, build_retry_messages, extract_sql
 
 log = get_logger(__name__)
 

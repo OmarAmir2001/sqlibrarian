@@ -26,8 +26,8 @@ from datetime import UTC, datetime, timedelta
 
 import psycopg
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import (
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import (
     AcademicStanding,
     Difficulty,
     EnrollmentStatus,
@@ -40,7 +40,7 @@ from sqlibrarian.helpers.enums import (
     Program,
     TermType,
 )
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 

@@ -39,10 +39,10 @@ from pathlib import Path
 
 import psycopg
 
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import Lang
+from sqlibrarian.core.log import configure_logging, get_logger
 from sqlibrarian.evaluation.db import act_as_student, sample_students
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import Lang
-from sqlibrarian.helpers.log import configure_logging, get_logger
 from sqlibrarian.training.sql_utils import (
     arabic_output,
     course_names_used,

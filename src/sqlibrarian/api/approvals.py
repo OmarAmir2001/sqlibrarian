@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
 from sqlibrarian.api.identity import Identity
-from sqlibrarian.helpers.enums import PlanStatus, Role
+from sqlibrarian.core.enums import PlanStatus, Role
 
 
 class Decision(StrEnum):

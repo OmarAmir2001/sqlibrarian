@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from sqlibrarian.helpers.prompt import build_messages
+from sqlibrarian.prompts import build_messages
 from sqlibrarian.training.format import own_examples, to_prompt_completion
 from sqlibrarian.training.run_config import GRPORunConfig, SFTRunConfig, load_run_config
 

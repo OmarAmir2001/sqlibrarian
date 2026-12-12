@@ -6,7 +6,7 @@ doesn't need it installed.
 
 from functools import lru_cache
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 
 @lru_cache

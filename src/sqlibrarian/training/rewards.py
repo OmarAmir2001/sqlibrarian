@@ -24,12 +24,12 @@ Needs RECORDS_DB_URL (the GRPO notebook starts Postgres and restores the fake da
 
 import psycopg
 
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import ScoreStatus
+from sqlibrarian.core.log import get_logger
 from sqlibrarian.evaluation.db import create_schema_views, sample_students, use_schema_views
 from sqlibrarian.evaluation.score import judge, students_for
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import ScoreStatus
-from sqlibrarian.helpers.log import get_logger
-from sqlibrarian.helpers.prompt import extract_sql
+from sqlibrarian.prompts import extract_sql
 from sqlibrarian.training.schema_variants import Variant, make_variants
 from sqlibrarian.training.sql_utils import filters_by_student, is_single_select
 

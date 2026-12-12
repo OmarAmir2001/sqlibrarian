@@ -2,8 +2,8 @@
 
 from pydantic import BaseModel, Field, field_validator
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import AskOutcome, Role
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import AskOutcome, Role
 
 
 class LoginRequest(BaseModel):
