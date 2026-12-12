@@ -30,7 +30,7 @@ def publish() -> None:
     out = s.paths.runs / "records_db.sql"
     out.parent.mkdir(parents=True, exist_ok=True)
     compose = ["docker", "compose", "--env-file", str(s.PROJECT_ROOT / ".env"),
-               "-f", str(s.PROJECT_ROOT / "infra/docker-compose.yml")]  # fmt: skip
+               "-f", str(s.PROJECT_ROOT / "compose.yaml")]  # fmt: skip
     dump = subprocess.run(
         [*compose, "exec", "-T", "records-db", "pg_dump", "-U", url.username,
          "-d", url.path.lstrip("/"), "--no-owner", "--no-privileges"],

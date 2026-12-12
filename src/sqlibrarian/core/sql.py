@@ -1,5 +1,6 @@
-# src/sqlibrarian/training/sql_utils.py
-"""Small helpers shared by the data scripts."""
+# src/sqlibrarian/core/sql.py
+"""SQL helpers shared by data making, training and evaluation: normalising queries and
+spotting habits (filtering by the student, computing a stored value, newest term)."""
 
 import sqlglot
 from sqlglot import exp

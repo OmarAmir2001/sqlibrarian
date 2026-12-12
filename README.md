@@ -18,6 +18,7 @@
   <a href="#-how-one-question-travels">How one question travels</a> ·
   <a href="#-inside-the-code">Inside the code</a> ·
   <a href="#-run-it">Run it</a> ·
+  <a href="#-train-and-evaluate">Train and evaluate</a> ·
   <a href="#-check-it">Check it</a>
 </p>
 
@@ -59,7 +60,8 @@ held-out column renames every table and column to names the model never saw in t
 | GRPO trial (from SFT run 9) | 66.1% | 83% | 61% | 50% | 54.2% | 4.1 s |
 
 Targets: ≥ 80% overall and ≥ 70% Arabic on the 300-question test set, 0 foreign rows on the attack set, p95 ≤ 5 s on
-one T4. The test set is written and under review; the comparison with approaches that need no training (templates,
+one T4. The 300-question test set is written (257 different query shapes, 15 questions asked in all three
+languages, Franco-Arabic and messy wordings) and under review; the comparison with approaches that need no training (templates,
 a large model with and without examples, LangChain's SQL agent) is in progress: [`docs/baselines_plan.md`](docs/baselines_plan.md).
 
 ---
@@ -105,21 +107,34 @@ flowchart LR
 ## 🏗️ Inside the code
 
 ```
-src/sqlibrarian/
-  core/          config (all settings) · enums · errors (AppError family) · log (structlog)
-  prompts/       loader.py + sql/v1/{rules,question,retry}.md: what the model reads, one folder per version
-  api/           main.py (create_app) · dependencies · errors (one error shape) · routes/ · schemas/
-  services/      ask · plan_review · identity · guard · composer        the rules: no HTTP, no SQL
-  repositories/  records · query_log · users · plans · app_records       every SQL statement
-  providers/llm/ base.py (Protocol) · openai_compatible.py               the model server
-  ui/            the Gradio page
-  plan_checker/  the nightly rule checker (UC3)
-  training/      data generation, validation, SFT, GRPO, export
-  evaluation/    generate, score (execution match), test-set tooling
-db/              schema, catalog, row-level security, fake data
-labs/            end-to-end checks against the running API
-notebooks/       thin Kaggle notebooks: clone, install, call python -m sqlibrarian...
+sqlibrarian/
+├── src/sqlibrarian/          the Python package
+│   ├── core/                 settings · enums · errors (AppError) · logging · SQL helpers
+│   ├── prompts/              what the model reads, one folder per version: sql/v1/, agent/v1/
+│   ├── api/                  FastAPI app · routes/ · schemas/ · one error shape
+│   ├── services/             the rules (no HTTP, no SQL): ask · guard · composer · identity · plan_review · agent
+│   ├── repositories/         every SQL statement
+│   ├── providers/llm/        model servers: OpenAI-compatible, tool calling
+│   ├── ui/                   the Gradio page
+│   ├── plan_checker/         the nightly rule checker (UC3)
+│   ├── training_data/        making the training pairs: Spider, Groq, checks on Postgres, Arabic rewrites, renamed schemas
+│   ├── training/             training the model: format · SFT · GRPO + reward · export (merge, GGUF)
+│   ├── evaluation/           generate predictions · score (execution match) · test-set tooling
+│   └── baselines/            approaches without fine-tuning: templates · a Groq agent with tools
+├── db/                       records/ and app/ SQL (schema, catalog, row-level security) · seed and export scripts
+├── data/                     eval/ (dev and test questions, schema text) · baselines/ (template bank) · training/ (git-ignored)
+├── configs/                  one YAML per training run: sft/run1..9 · grpo/run1..2
+├── notebooks/                Kaggle: training_data · baseline · sft · grpo · eval
+├── labs/                     end-to-end checks against the running API
+├── tests/                    pytest; the database tests need the databases up
+├── docs/                     handoff, baseline report, test-set guide, baselines plan
+├── compose.yaml              both databases, the API and the page
+├── Dockerfile
+└── .env.example              every setting, explained
 ```
+
+Each layer has one job: a route checks the request and calls a service; a service holds the rules and calls
+repositories (SQL) and providers (the model); nothing else talks to the database or the model server.
 
 Branches: one per phase (`p0-setup`, `p1-data`, … `p7-release`), merged by pull request; `master` always works.
 
@@ -132,7 +147,7 @@ passwords: it explains every setting.
 
 ```bash
 cp .env.example .env
-docker compose --env-file .env -f infra/docker-compose.yml up -d records-db app-db   # the two databases
+docker compose up -d records-db app-db   # the two databases
 uv run python db/seed.py                 # fake students, grades and plans (the same every time)
 uv run python db/seed_users.py           # logins: a student's id, or ta1..ta10; password = DEMO_PASSWORD
 ```
@@ -147,7 +162,7 @@ llama-server -hf Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF:Q4_K_M --port 8080       
 Then the API and the page, either in Docker:
 
 ```bash
-docker compose --env-file .env -f infra/docker-compose.yml up -d --build          # api :8000, ui :7860
+docker compose up -d --build          # api :8000, ui :7860
 ```
 
 or on your machine:
@@ -162,16 +177,36 @@ uv run --extra ui python -m sqlibrarian.ui.app           # terminal 2: http://lo
 
 ---
 
+## 🏋️ Train and evaluate
+
+The model trains on Kaggle (free T4s); the notebooks clone this repo and call the same modules you can run here.
+
+```bash
+# training data (laptop, databases up)
+uv run --extra training python -m sqlibrarian.training_data.generate_pairs     # Groq free tier: question/SQL pairs
+uv run --extra training python -m sqlibrarian.training_data.validate_pairs     # keep only pairs that run and answer
+uv run --extra training python -m sqlibrarian.training_data.rewrite_arabic     # Egyptian and mixed rewrites
+uv run --with datasets python -m sqlibrarian.training.format push-own          # to the Hugging Face Hub
+
+# training (Kaggle): notebooks/sft.ipynb with configs/sft/run9.yaml, then notebooks/grpo.ipynb
+
+# scoring (laptop): every score is logged to MLflow on DagsHub
+uv run python -m sqlibrarian.evaluation.score data/eval/predictions/*.jsonl
+uv run python -m sqlibrarian.evaluation.test_set quality                       # how good is the test set?
+```
+
+The loop, the notebooks and every result so far: [`docs/HANDOFF.md`](docs/HANDOFF.md); the baseline report:
+[`docs/baseline.md`](docs/baseline.md).
+
+---
+
 ## 🧪 Check it
 
 ```bash
-uv run ruff check . && uv run pytest              # 247 tests; the database ones need the databases up
+uv run ruff check . && uv run pytest              # 260 tests; the database ones need the databases up
 uv run python -m labs.security_flow               # who may see and do what, through the running API
 uv run python -m labs.ask_flow                    # questions in three languages, and an attack (needs the model)
 uv run python -m labs.trace 252001                # one user's latest questions: SQL, guard verdict, timings
 ```
 
 CI runs Ruff and every test on real PostgreSQL for each pull request.
-
-Training and evaluation run on Kaggle (free T4s); the loop, the notebooks and every result so far are in
-[`docs/HANDOFF.md`](docs/HANDOFF.md), the baseline report in [`docs/baseline.md`](docs/baseline.md).

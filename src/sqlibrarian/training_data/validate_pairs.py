@@ -1,11 +1,11 @@
-# src/sqlibrarian/training/validate_pairs.py
+# src/sqlibrarian/training_data/validate_pairs.py
 """Step 2.2 (4-5): keep only pairs whose SQL is safe, runs, and returns rows;
 then remove duplicates.
 
 Checks, in order (each rejection is counted so you can see where pairs die):
   1. the SQL is exactly one SELECT
   2. every course it names exists, it doesn't filter by student, and it doesn't find
-     "last term" by counting from the newest term (sql_utils.picks_newest_term)
+     "last term" by counting from the newest term (sql.picks_newest_term)
   3. it runs on records_db within the statement timeout, read-only
   4. it returns rows (empty is allowed only for "not recorded yet" questions)
   5. it tells someone something: not only NULLs for the whole database, or a value for at
@@ -19,7 +19,7 @@ Checks, in order (each rejection is counted so you can see where pairs die):
      the others get -2, -3... and share its group, so they never sit on both sides of a split
 
 Arabic, Egyptian and mixed pairs show Arabic names: a shown title_en / name_en becomes
-title_ar / name_ar (sql_utils.arabic_output), kept only if the query still returns the
+title_ar / name_ar (sql.arabic_output), kept only if the query still returns the
 same number of rows.
 
 Each kept pair gets an id made from its normalized SQL, so the id stays the same when
@@ -28,7 +28,7 @@ copy their source pair's SQL (with Arabic names); they are re-linked to the sour
 SQL (`source_sql`), and dropped when the source no longer passes.
 
 Run (laptop, records_db up, RECORDS_DB_URL in .env):
-    uv run python -m sqlibrarian.training.validate_pairs
+    uv run python -m sqlibrarian.training_data.validate_pairs
 """
 
 import argparse
@@ -43,8 +43,7 @@ import psycopg
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import Lang
 from sqlibrarian.core.log import configure_logging, get_logger
-from sqlibrarian.evaluation.db import act_as_student, sample_students
-from sqlibrarian.training.sql_utils import (
+from sqlibrarian.core.sql import (
     arabic_output,
     course_names_used,
     filters_by_student,
@@ -53,6 +52,7 @@ from sqlibrarian.training.sql_utils import (
     picks_newest_term,
     reads_stored_value,
 )
+from sqlibrarian.evaluation.db import act_as_student, sample_students
 
 log = get_logger(__name__)
 

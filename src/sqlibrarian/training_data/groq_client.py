@@ -1,4 +1,4 @@
-# src/sqlibrarian/training/groq_client.py
+# src/sqlibrarian/training_data/groq_client.py
 """The one place that connects to the pair-generator model (Groq's OpenAI-compatible API).
 
 Model name, URL and key all come from settings, so switching model or provider is a

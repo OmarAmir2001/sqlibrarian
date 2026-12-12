@@ -4,7 +4,7 @@ import psycopg
 import pytest
 
 from sqlibrarian.core.config import get_settings
-from sqlibrarian.training.schema_variants import (
+from sqlibrarian.training_data.schema_variants import (
     COLUMN_SYNONYMS,
     HELDOUT,
     TABLE_SYNONYMS,

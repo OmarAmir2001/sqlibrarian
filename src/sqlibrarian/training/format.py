@@ -11,7 +11,7 @@ Laptop (own pairs are made and validated there; needs HF_TOKEN in .env):
     uv run --with datasets python -m sqlibrarian.training.format push-own
 Pushes the best version of your own pairs that exists (decontaminated > reviewed >
 validated + Arabic rewrites) as the private dataset config "own". Each pair is also added
-under `schema_aug_copies` renamed schemas (training/schema_variants.py), each checked
+under `schema_aug_copies` renamed schemas (training_data/schema_variants.py), each checked
 against records_db, so the model learns to read the schema instead of remembering names.
 
 Kaggle: sft.py calls load_sft_data(), which reads configs "public" (Spider + Ar-Spider,
@@ -84,7 +84,7 @@ def renamed_examples(rows: list[dict], schema: str) -> list[dict]:
     if it returns exactly the original's rows on views with the new names."""
     import psycopg
 
-    from sqlibrarian.training.schema_variants import (
+    from sqlibrarian.training_data.schema_variants import (
         VariantChecker,
         make_variants,
         rename_schema_text,

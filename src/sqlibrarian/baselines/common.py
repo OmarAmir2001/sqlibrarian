@@ -51,7 +51,7 @@ def eval_set(heldout: bool = False, questions: Path | None = None) -> EvalSet:
     p = get_settings().paths
     if not heldout:
         return EvalSet(False, p.schema, questions or p.dev_questions, None)
-    from sqlibrarian.training.schema_variants import parse_schema
+    from sqlibrarian.training_data.schema_variants import parse_schema
 
     tables = frozenset(parse_schema(p.schema_heldout.read_text("utf-8")))
     return EvalSet(True, p.schema_heldout, questions or p.dev_questions_heldout, tables)

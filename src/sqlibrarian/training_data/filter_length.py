@@ -1,4 +1,4 @@
-# src/sqlibrarian/training/filter_length.py
+# src/sqlibrarian/training_data/filter_length.py
 """Drop training examples that are too long for the model's context during training.
 
 Each example is measured the way the model will see it: the chat messages are
@@ -11,7 +11,7 @@ Works on any dataset saved with save_to_disk() that has a "messages" column
 (for example the output of spider_data.py). Every split is filtered.
 
 Run (on Kaggle or a laptop; downloads only the tokenizer, not the model):
-    python -m sqlibrarian.training.filter_length \
+    python -m sqlibrarian.training_data.filter_length \
         --data data/training/public --out data/training/public_filtered
 """
 

@@ -58,7 +58,7 @@ jobs:
 
       - name: Start the databases
         run: |
-          docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
+          docker compose up -d --wait
 
       - name: Seed fake data and logins
         run: |

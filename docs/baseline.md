@@ -63,7 +63,7 @@ instead of filtering.
   database comments (`data/eval/schema.txt`, 1,434 tokens), the question. The few-shot run adds
   three example pairs that are not in the dev set.
 - **Generation:** Kaggle, one Tesla T4, float16, Hugging Face `transformers`, greedy decoding,
-  up to 256 new tokens (`notebooks/sqlibrarian-baseline.ipynb`, `evaluation/generate.py`).
+  up to 256 new tokens (`notebooks/baseline.ipynb`, `evaluation/generate.py`).
   Times are generation only, one question at a time.
 - **Scoring:** execution accuracy (`evaluation/score.py`), run on the local `records_db`
   (500 fake students). A prediction is **correct** only if it returns the same rows as the
@@ -88,9 +88,9 @@ instead of filtering.
 ## Reproduce
 
 ```bash
-# Kaggle (GPU T4): run notebooks/sqlibrarian-baseline.ipynb, download baseline_predictions.zip
+# Kaggle (GPU T4): run notebooks/baseline.ipynb, download baseline_predictions.zip
 unzip baseline_predictions.zip -d data/eval/
-docker compose --env-file .env -f infra/docker-compose.yml up -d
+docker compose up -d
 uv run python db/seed.py      # same data every time (fixed seed)
 uv run python -m sqlibrarian.evaluation.score data/eval/predictions/*.jsonl
 ```

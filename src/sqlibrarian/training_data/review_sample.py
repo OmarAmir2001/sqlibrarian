@@ -1,14 +1,14 @@
-# src/sqlibrarian/training/review_sample.py
+# src/sqlibrarian/training_data/review_sample.py
 """Step 2.2 (7): review a random sample by hand, then apply your decisions.
 
 1) Make the sheet:
-    uv run python -m sqlibrarian.training.review_sample make
+    uv run python -m sqlibrarian.training_data.review_sample make
    Open data/training/review_sample.csv in Excel or Google Sheets.
    For each row, put y or n in `correct`. If n and you can fix the SQL,
    write the fixed SQL in `fix`.
 
 2) Apply it and see the error rate:
-    uv run python -m sqlibrarian.training.review_sample apply
+    uv run python -m sqlibrarian.training_data.review_sample apply
    Writes data/training/own_pairs_reviewed.jsonl: wrong rows without a fix are
    dropped, fixed rows get the new SQL. More than about 10% wrong means:
    improve the prompt in generate_pairs.py and regenerate, don't hand-fix.
@@ -92,5 +92,5 @@ if __name__ == "__main__":
     configure_logging()
     commands = {"make": make, "apply": apply}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
-        raise SystemExit("usage: python -m sqlibrarian.training.review_sample make|apply")
+        raise SystemExit("usage: python -m sqlibrarian.training_data.review_sample make|apply")
     commands[sys.argv[1]]()

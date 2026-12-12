@@ -1,4 +1,4 @@
-# src/sqlibrarian/training/rewrite_arabic.py
+# src/sqlibrarian/training_data/rewrite_arabic.py
 """Step 2.2 (6): add Egyptian Arabic and mixed Arabic/English versions.
 
 Takes about a third of your validated pairs and asks the model to rewrite
@@ -10,7 +10,7 @@ Same free-tier limits as generate_pairs.py: stop with --max-calls, run again
 tomorrow, and it skips pairs already rewritten.
 
 Run:
-    uv run python -m sqlibrarian.training.rewrite_arabic
+    uv run python -m sqlibrarian.training_data.rewrite_arabic
 """
 
 import argparse
@@ -22,7 +22,7 @@ from pathlib import Path
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import Lang
 from sqlibrarian.core.log import configure_logging, get_logger
-from sqlibrarian.training.groq_client import CALL_ERRORS, make_client
+from sqlibrarian.training_data.groq_client import CALL_ERRORS, make_client
 
 log = get_logger(__name__)
 

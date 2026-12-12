@@ -1,4 +1,4 @@
-# src/sqlibrarian/training/schema_variants.py
+# src/sqlibrarian/training_data/schema_variants.py
 """Renamed copies of the database, so the model learns to READ the schema, not remember it.
 
 A model fine-tuned on one schema learns its names as habits (`cumulative_gpa`,
@@ -16,7 +16,7 @@ the only way to get the SQL right is to read the names from the prompt.
   (`view_ddl`): it is kept only if it returns exactly the rows of the original.
 
 Run (records_db up):
-    uv run python -m sqlibrarian.training.schema_variants export-heldout
+    uv run python -m sqlibrarian.training_data.schema_variants export-heldout
 writes data/eval/schema_heldout.txt and data/eval/dev_questions_heldout.jsonl (checked).
 """
 

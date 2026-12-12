@@ -1,4 +1,4 @@
-# src/sqlibrarian/training/spider_data.py
+# src/sqlibrarian/training_data/spider_data.py
 """Step 2.1: turn Spider and Ar-Spider into chat examples.
 
 Every question in both datasets has a `db_id`: the name of the database it
@@ -6,7 +6,7 @@ was asked about. tables.json describes every database. We build a schema text
 for each db_id once, then attach the right one to every question.
 
 Run (on Kaggle, after attaching your Ar-Spider dataset):
-    python -m sqlibrarian.training.spider_data \
+    python -m sqlibrarian.training_data.spider_data \
         --arspider-dir /kaggle/input/<your-ar-spider-dataset> \
         --out data/training/public
 """

@@ -1,6 +1,6 @@
 # SFT run 6: schema v2 (standing, warnings, excuses, offerings, rules) and schema augmentation.
 # own = 1,940 pairs (1,475 + 465 Egyptian/mixed rewrites), each also under 2 renamed schemas
-# (training/schema_variants.py) = ~5,800 examples, shown once; plus 3,000 Spider/Ar-Spider.
+# (training_data/schema_variants.py) = ~5,800 examples, shown once; plus 3,000 Spider/Ar-Spider.
 # Same size as run 5 (~8,800 examples, ~550 steps, 3-3.5 h on one T4). Score it twice:
 # dev (59 questions) and --variant heldout (a renamed schema never seen in training).
 run_name: sft-run6

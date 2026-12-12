@@ -32,9 +32,9 @@ def test_rewrites_are_grouped_with_their_original():
 
 
 def test_every_shipped_config_is_valid():
-    for path in sorted((ROOT / "configs").glob("sft_*.yaml")):
+    for path in sorted((ROOT / "configs").glob("sft/*.yaml")):
         load_run_config(path, SFTRunConfig)
-    for path in sorted((ROOT / "configs").glob("grpo_*.yaml")):
+    for path in sorted((ROOT / "configs").glob("grpo/*.yaml")):
         load_run_config(path, GRPORunConfig)
 
 

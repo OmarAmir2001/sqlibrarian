@@ -1,4 +1,4 @@
-# src/sqlibrarian/training/decontaminate.py
+# src/sqlibrarian/training_data/decontaminate.py
 """Step 2.2 (8): remove training pairs that are too close to the test set.
 
 If a training question is almost the same as a test question, the test
@@ -12,7 +12,7 @@ The embedding model is settings.EMBEDDING_MODEL. Runs on a laptop CPU in a few
 minutes for about 4,000 questions (faster on a GPU).
 
 Run:
-    uv run python -m sqlibrarian.training.decontaminate
+    uv run python -m sqlibrarian.training_data.decontaminate
 """
 
 import argparse
@@ -23,7 +23,7 @@ from sentence_transformers import SentenceTransformer
 
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.log import configure_logging, get_logger
-from sqlibrarian.training.sql_utils import normalize_sql
+from sqlibrarian.core.sql import normalize_sql
 
 log = get_logger(__name__)
 

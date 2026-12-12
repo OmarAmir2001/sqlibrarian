@@ -1,5 +1,5 @@
 # Dockerfile: the recipe for SQLibrarian's image (the API and the Gradio page use the same one)
-#   docker compose --env-file .env -f infra/docker-compose.yml up -d --build
+#   docker compose up -d --build
 FROM python:3.12-slim
 
 # 1. The tool that installs our packages

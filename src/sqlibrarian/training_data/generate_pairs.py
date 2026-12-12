@@ -1,4 +1,4 @@
-# src/sqlibrarian/training/generate_pairs.py
+# src/sqlibrarian/training_data/generate_pairs.py
 """Step 2.2 (1-3): generate question + SQL pairs for YOUR schema with Groq's free tier.
 
 Free-tier limits for the generator model (settings.PAIR_GENERATOR_MODEL): 8,000
@@ -7,8 +7,8 @@ waits between calls and stops after --max-calls. Run it once a day; it appends t
 the same file, so nothing is lost between days.
 
 Run (laptop, with GROQ_API_KEY and RECORDS_DB_URL in .env):
-    uv run python -m sqlibrarian.training.generate_pairs
-    uv run python -m sqlibrarian.training.generate_pairs --dry-run   # show the prompt only
+    uv run python -m sqlibrarian.training_data.generate_pairs
+    uv run python -m sqlibrarian.training_data.generate_pairs --dry-run   # show the prompt only
 """
 
 import argparse
@@ -23,7 +23,7 @@ import psycopg
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import Difficulty, Lang
 from sqlibrarian.core.log import configure_logging, get_logger
-from sqlibrarian.training.groq_client import CALL_ERRORS, make_client
+from sqlibrarian.training_data.groq_client import CALL_ERRORS, make_client
 
 log = get_logger(__name__)
 

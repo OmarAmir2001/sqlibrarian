@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from sqlibrarian.training.sql_utils import (
+from sqlibrarian.core.sql import (
     arabic_output,
     filters_by_student,
     is_single_select,
@@ -77,7 +77,7 @@ def test_join_on_student_id_allowed():
 
 
 def test_course_names_used():
-    from sqlibrarian.training.sql_utils import course_names_used
+    from sqlibrarian.core.sql import course_names_used
 
     sql = (
         "SELECT e.total FROM enrollments e JOIN courses c ON c.course_code = e.course_code "
@@ -88,7 +88,7 @@ def test_course_names_used():
 
 
 def test_generator_rotation_covers_every_type_in_one_cycle():
-    from sqlibrarian.training.generate_pairs import QUESTION_TYPES, rotation
+    from sqlibrarian.training_data.generate_pairs import QUESTION_TYPES, rotation
 
     combos = rotation()
     # LANGUAGES lists English twice on purpose (two thirds English), so 3 x 3 per type
@@ -99,7 +99,7 @@ def test_generator_rotation_covers_every_type_in_one_cycle():
 def test_rewrites_follow_their_source_pair_by_sql(tmp_path):
     """Pair ids come from the SQL, so a rewrite finds its source again after re-validation,
     and is dropped when the source no longer passes."""
-    from sqlibrarian.training.validate_pairs import pair_id, sync_rewrites
+    from sqlibrarian.training_data.validate_pairs import pair_id, sync_rewrites
 
     kept_sql = "SELECT cumulative_gpa FROM students"
     key = normalize_sql(kept_sql)
@@ -121,7 +121,7 @@ def test_rewrites_follow_their_source_pair_by_sql(tmp_path):
 
 def test_rewrites_get_their_language_and_keep_the_link(tmp_path):
     """A rewrite's SQL is put in its language, and it still finds its source next time."""
-    from sqlibrarian.training.validate_pairs import sync_rewrites
+    from sqlibrarian.training_data.validate_pairs import sync_rewrites
 
     english = "SELECT c.title_en FROM courses c"
     source = {"id": "own-a", "reference_sql": english}

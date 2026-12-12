@@ -1,7 +1,7 @@
 # src/sqlibrarian/training/grpo.py
 """Step 7: GRPO on top of the SFT model, rewarded by running the SQL (Kaggle, one T4).
 
-    python -m sqlibrarian.training.grpo --config configs/grpo_run1.yaml
+    python -m sqlibrarian.training.grpo --config configs/grpo/run1.yaml
 
 What it does, in order:
   1. loads the merged SFT model (config start_model: a Hub repo or a local folder) and

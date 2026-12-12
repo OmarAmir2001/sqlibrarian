@@ -15,7 +15,7 @@ The small reward for a query that runs keeps learning moving early on, when few
 answers are fully correct; the negative ones teach the safety rules directly.
 
 Database-agnostic (2026-11-20): a prompt can show a renamed schema (its `schema_variant`
-column, training/schema_variants.py). Its completion is then run on views with that
+column, training_data/schema_variants.py). Its completion is then run on views with that
 variant's names, each limited to the current student (evaluation/db.py STUDENT_ROWS),
 so the model is rewarded for reading the names in the prompt, not for remembering ours.
 All views live in one transaction that is never committed: nothing stays in the database.
@@ -28,11 +28,11 @@ import psycopg
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import ScoreStatus
 from sqlibrarian.core.log import get_logger
+from sqlibrarian.core.sql import filters_by_student, is_single_select
 from sqlibrarian.evaluation.db import create_schema_views, sample_students, use_schema_views
 from sqlibrarian.evaluation.score import judge, students_for
 from sqlibrarian.prompts import extract_sql
-from sqlibrarian.training.schema_variants import Variant, make_variants
-from sqlibrarian.training.sql_utils import filters_by_student, is_single_select
+from sqlibrarian.training_data.schema_variants import Variant, make_variants
 
 log = get_logger(__name__)
 

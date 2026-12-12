@@ -36,7 +36,7 @@ def reachable(http: httpx.Client) -> None:
         raise SystemExit(
             f"The API is not answering at {API}. Start it:\n"
             "  uv run uvicorn sqlibrarian.api.main:app --port 8000\n"
-            "or: docker compose --env-file .env -f infra/docker-compose.yml up -d --build"
+            "or: docker compose up -d --build"
         ) from None
 
 

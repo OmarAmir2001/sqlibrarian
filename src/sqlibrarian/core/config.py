@@ -36,7 +36,7 @@ class Paths:
         # evaluation
         self.schema = self.eval / "schema.txt"
         self.dev_questions = self.eval / "dev_questions.jsonl"
-        # the same schema and dev questions under unseen names (training/schema_variants.py)
+        # the same schema and dev questions under unseen names (training_data/schema_variants.py)
         self.schema_heldout = self.eval / "schema_heldout.txt"
         self.dev_questions_heldout = self.eval / "dev_questions_heldout.jsonl"
         self.test_questions = self.eval / "test_questions.jsonl"  # built, frozen at testset-v1
@@ -94,7 +94,7 @@ class Settings(BaseSettings):
     VALIDATE_MIN_STUDENTS: int = Field(2, ge=1)
     # validate_pairs: most differently worded questions kept for one SQL, per language.
     MAX_PHRASINGS_PER_SQL: int = Field(5, ge=1)
-    # ...but more for a plain stored-value read (sql_utils.reads_stored_value), e.g. "my GPA"
+    # ...but more for a plain stored-value read (sql.reads_stored_value), e.g. "my GPA"
     # = SELECT cumulative_gpa FROM students: the model needs many wordings to stop computing it.
     MAX_PHRASINGS_STORED_VALUE: int = Field(20, ge=1)
     # Baselines without fine-tuning (sqlibrarian/baselines, docs/baselines_plan.md)
@@ -114,7 +114,7 @@ class Settings(BaseSettings):
         20, ge=0
     )  # rows read_database shows the model (0: counts only)
     AGENT_TIMEOUT_SECONDS: float = Field(60.0, gt=0)
-    # Schema augmentation (training/schema_variants.py): each own pair is also shown under
+    # Schema augmentation (training_data/schema_variants.py): each own pair is also shown under
     # `SCHEMA_AUG_COPIES` renamed schemas, drawn from `SCHEMA_VARIANT_COUNT` variants. A
     # variant renames each table with chance `SCHEMA_TABLE_SHARE` and each column with a
     # synonym with chance `SCHEMA_COLUMN_SHARE`. Run 9 (2026-11-17): 3 copies at 0.8 (were

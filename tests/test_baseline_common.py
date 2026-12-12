@@ -24,7 +24,7 @@ def test_guard_uses_the_names_of_the_schema_being_answered():
     assert guard_fields(ours, eval_set())["guard_ok"]
     held = eval_set(heldout=True)
     assert not guard_fields(ours, held)["guard_ok"]  # our names don't exist there
-    from sqlibrarian.training.schema_variants import HELDOUT, rename_sql
+    from sqlibrarian.training_data.schema_variants import HELDOUT, rename_sql
 
     assert guard_fields(rename_sql(ours, HELDOUT), held)["guard_ok"]
     assert guard_fields("", held) == {"guard_ok": False, "guard_reason": "no query"}

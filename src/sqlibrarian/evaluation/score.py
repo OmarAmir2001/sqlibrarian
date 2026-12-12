@@ -40,8 +40,8 @@ from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import Lang, ScoreStatus
 from sqlibrarian.core.lineage import git_commit
 from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.core.sql import is_single_select
 from sqlibrarian.evaluation.db import act_as_student, sample_students, show_variant
-from sqlibrarian.training.sql_utils import is_single_select
 
 log = get_logger(__name__)
 
@@ -239,7 +239,7 @@ def main() -> None:
         cur.execute("SELECT set_config('statement_timeout', %s, true)", (timeout,))
         students = args.students or sample_students(cur)
         if args.variant:
-            from sqlibrarian.training.schema_variants import HELDOUT
+            from sqlibrarian.training_data.schema_variants import HELDOUT
 
             show_variant(cur, HELDOUT)  # only the held-out names are visible
         witnesses: dict[str, list[int]] = {}

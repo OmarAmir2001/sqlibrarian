@@ -39,9 +39,9 @@ import psycopg
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import Difficulty, Lang, QuestionKind
 from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.core.sql import course_names_used, filters_by_student, is_single_select
 from sqlibrarian.evaluation.db import act_as_student, sample_students
 from sqlibrarian.evaluation.score import run, says_something
-from sqlibrarian.training.sql_utils import course_names_used, filters_by_student, is_single_select
 
 log = get_logger(__name__)
 
