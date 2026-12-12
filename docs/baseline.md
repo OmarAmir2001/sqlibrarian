@@ -59,11 +59,11 @@ instead of filtering.
   15 Modern Standard Arabic, 15 Egyptian Arabic or mixed; 20 easy, 18 medium, 12 hard.
   They are a development set, not the test set: the 300-question test set (P1) is hand-written
   and is what the 80% target is measured on.
-- **Prompt:** `helpers/prompt.py`, version `v1`: one system line, the schema text exported from the
+- **Prompt:** `core/prompt.py`, version `v1`: one system line, the schema text exported from the
   database comments (`data/eval/schema.txt`, 1,434 tokens), the question. The few-shot run adds
   three example pairs that are not in the dev set.
 - **Generation:** Kaggle, one Tesla T4, float16, Hugging Face `transformers`, greedy decoding,
-  up to 256 new tokens (`notebooks/sqlibrarian-baseline.ipynb`, `evaluation/generate.py`).
+  up to 256 new tokens (`notebooks/baseline.ipynb`, `evaluation/generate.py`).
   Times are generation only, one question at a time.
 - **Scoring:** execution accuracy (`evaluation/score.py`), run on the local `records_db`
   (500 fake students). A prediction is **correct** only if it returns the same rows as the
@@ -88,9 +88,9 @@ instead of filtering.
 ## Reproduce
 
 ```bash
-# Kaggle (GPU T4): run notebooks/sqlibrarian-baseline.ipynb, download baseline_predictions.zip
+# Kaggle (GPU T4): run notebooks/baseline.ipynb, download baseline_predictions.zip
 unzip baseline_predictions.zip -d data/eval/
-docker compose --env-file .env -f infra/docker-compose.yml up -d
+docker compose up -d
 uv run python db/seed.py      # same data every time (fixed seed)
 uv run python -m sqlibrarian.evaluation.score data/eval/predictions/*.jsonl
 ```

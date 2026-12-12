@@ -6,11 +6,11 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 
 def _db_up() -> bool:
-    url = get_settings().records_db_url
+    url = get_settings().RECORDS_DB_URL
     if not url:
         return False
     try:
@@ -48,7 +48,7 @@ def test_renamed_prompts_reward_only_the_renamed_names():
     query in those names scores 1.0, and the same query in OUR names is not correct
     (before 2026-11-20 our names still ran, through the per-student temporary views)."""
     from sqlibrarian.training.rewards import ExecutionReward, training_variants
-    from sqlibrarian.training.schema_variants import rename_sql
+    from sqlibrarian.training_data.schema_variants import rename_sql
 
     v = next(v for v in training_variants() if "students" in v.tables)
     ours = "SELECT cumulative_gpa FROM students"
@@ -67,7 +67,7 @@ def test_heldout_scoring_sees_only_heldout_names():
     """The held-out score must not count a query written with our names."""
     from sqlibrarian.evaluation.db import sample_students, show_variant
     from sqlibrarian.evaluation.score import judge
-    from sqlibrarian.training.schema_variants import HELDOUT, rename_sql
+    from sqlibrarian.training_data.schema_variants import HELDOUT, rename_sql
 
     ours = "SELECT cumulative_gpa FROM students"
     with psycopg.connect(get_settings().records_dsn) as conn, conn.cursor() as cur:

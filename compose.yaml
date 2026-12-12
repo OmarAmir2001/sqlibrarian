@@ -1,0 +1,95 @@
+# compose.yaml: the whole setup in one file (run every command from the repo root)
+#
+#   records-db  plays the institute's Student Records System (external, read by SQLibrarian)
+#   app-db      holds what SQLibrarian owns (users, query log, plan flags, audit log)
+#   api         the FastAPI service (Dockerfile), http://localhost:8000/docs
+#   ui          the Gradio page for students and TAs, http://localhost:7860
+#
+#   docker compose up -d records-db app-db   databases only
+#   docker compose up -d --build             everything
+#
+# The model server is not in here: run llama.cpp's llama-server (CPU) or vLLM (GPU) on your
+# machine on port 8080; the api reaches it at host.docker.internal (see README).
+# Rebuild from scratch (deletes all data; the .sql files run again on the next start):
+#   docker compose down -v
+#
+# PostgreSQL runs every .sql file in /docker-entrypoint-initdb.d, in name order,
+# only the FIRST time a volume is created. After editing a .sql file, use down -v.
+
+name: sqlibrarian
+
+services:
+  records-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${RECORDS_DB_USER:?set RECORDS_DB_USER in .env}
+      POSTGRES_PASSWORD: ${RECORDS_DB_PASSWORD:?set RECORDS_DB_PASSWORD in .env}
+      POSTGRES_DB: ${RECORDS_DB_NAME:-records_db}
+      # Passwords of the three API roles, read by db/records/03_security.sh
+      SQLIB_READER_PASSWORD: ${SQLIB_READER_PASSWORD:?set SQLIB_READER_PASSWORD in .env}
+      SQLIB_APPROVER_PASSWORD: ${SQLIB_APPROVER_PASSWORD:?set SQLIB_APPROVER_PASSWORD in .env}
+      SQLIB_CHECKER_PASSWORD: ${SQLIB_CHECKER_PASSWORD:?set SQLIB_CHECKER_PASSWORD in .env}
+    ports:
+      - "5433:5432"
+    volumes:
+      - records-data:/var/lib/postgresql/data
+      - ./db/records:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${APP_DB_USER:?set APP_DB_USER in .env}
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      POSTGRES_DB: ${APP_DB_NAME:-app_db}
+    ports:
+      - "5434:5432"
+    volumes:
+      - app-data:/var/lib/postgresql/data
+      - ./db/app:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .                               # the Dockerfile in the repo root
+    env_file: .env                         # the same settings as on your laptop...
+    environment:                           # ...except the addresses: inside Docker, a database is its service name
+      READER_DB_URL: postgresql://sqlib_reader:${SQLIB_READER_PASSWORD}@records-db:5432/${RECORDS_DB_NAME:-records_db}
+      APPROVER_DB_URL: postgresql://sqlib_approver:${SQLIB_APPROVER_PASSWORD}@records-db:5432/${RECORDS_DB_NAME:-records_db}
+      CHECKER_DB_URL: postgresql://sqlib_checker:${SQLIB_CHECKER_PASSWORD}@records-db:5432/${RECORDS_DB_NAME:-records_db}
+      APP_DB_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@app-db:5432/${APP_DB_NAME:-app_db}
+      MODEL_SERVER_URL: ${DOCKER_MODEL_SERVER_URL:-http://host.docker.internal:8080/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # the model server on your machine (Linux needs this line)
+    ports:
+      - "8000:8000"
+    depends_on:
+      records-db: {condition: service_healthy}
+      app-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  ui:
+    build: .
+    command: ["uv", "run", "--no-sync", "python", "-m", "sqlibrarian.ui.app"]
+    environment:
+      API_URL: http://api:8000             # the api by its service name
+      UI_HOST: 0.0.0.0                     # reachable from outside the container
+    ports:
+      - "7860:7860"
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  records-data:
+  app-data:

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from sqlibrarian.api.guard import ALLOWED_TABLES
-from sqlibrarian.training.sql_utils import filters_by_student, is_single_select
+from sqlibrarian.core.sql import filters_by_student, is_single_select
+from sqlibrarian.services.guard import ALLOWED_TABLES
 
 EVAL = Path(__file__).resolve().parents[1] / "data/eval"
 FIELDS = {"id", "question", "lang", "difficulty", "reference_sql"}
@@ -43,9 +43,9 @@ def test_schema_text_lists_exactly_the_allowed_tables():
 
 
 def test_heldout_files_match_the_current_schema_and_dev_set():
-    """Re-run `python -m sqlibrarian.training.schema_variants export-heldout` after changing
+    """Re-run `python -m sqlibrarian.training_data.schema_variants export-heldout` after changing
     the schema or the dev questions."""
-    from sqlibrarian.training.schema_variants import HELDOUT, rename_schema_text, rename_sql
+    from sqlibrarian.training_data.schema_variants import HELDOUT, rename_schema_text, rename_sql
 
     schema = (EVAL / "schema.txt").read_text("utf-8")
     assert (EVAL / "schema_heldout.txt").read_text("utf-8") == rename_schema_text(schema, HELDOUT)

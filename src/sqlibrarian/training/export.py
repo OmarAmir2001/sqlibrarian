@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/export.py
 """Step 8: turn a merged model into a small GGUF file for llama.cpp (CPU serving, CI, demo).
 
     python -m sqlibrarian.training.export --model runs/sft-run1/merged --run-name sft-run1
@@ -14,10 +15,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.hub import model_repo
-from sqlibrarian.helpers.lineage import git_commit
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.hub import model_repo
+from sqlibrarian.core.lineage import git_commit
+from sqlibrarian.core.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 
@@ -74,7 +75,7 @@ def main() -> None:
         from huggingface_hub import HfApi
 
         repo = model_repo(f"{args.run_name}-gguf")
-        api = HfApi(token=s.hf_token)
+        api = HfApi(token=s.secret("HF_TOKEN"))
         api.create_repo(repo, private=True, exist_ok=True)
         api.upload_folder(
             folder_path=str(out), repo_id=repo,

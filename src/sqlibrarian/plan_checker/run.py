@@ -1,3 +1,4 @@
+# src/sqlibrarian/plan_checker/run.py
 """The plan checker job (UC3): read every pending plan, apply the rules, store the flags.
 
     uv run python -m sqlibrarian.plan_checker.run --once          # check now
@@ -13,9 +14,9 @@ from collections import defaultdict
 
 import psycopg
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import EnrollmentStatus, PlanStatus, TermType
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import EnrollmentStatus, PlanStatus, TermType
+from sqlibrarian.core.log import configure_logging, get_logger
 from sqlibrarian.plan_checker.rules import Catalog, StudentRecord, check_plan
 
 log = get_logger(__name__)
@@ -89,9 +90,9 @@ def save_flags(app: psycopg.Connection, results: dict[int, list]) -> None:
 
 def run_once() -> dict[int, list]:
     s = get_settings()
-    with psycopg.connect(s.require("checker_db_url")) as records:
+    with psycopg.connect(s.require("CHECKER_DB_URL")) as records:
         results = check_pending(records)
-    with psycopg.connect(s.require("app_db_url")) as app:
+    with psycopg.connect(s.require("APP_DB_URL")) as app:
         save_flags(app, results)
     flagged = sum(1 for flags in results.values() if flags)
     log.info("plan_checker.done", pending=len(results), flagged=flagged)

@@ -13,7 +13,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDENT, OTHER_STUDENT, TA = "238834", 233610, "ta10"
@@ -22,9 +22,9 @@ STUDENT, OTHER_STUDENT, TA = "238834", 233610, "ta10"
 def _dbs_up() -> bool:
     s = get_settings()
     try:
-        for url in (s.reader_db_url, s.app_db_url):
+        for url in (s.READER_DB_URL, s.APP_DB_URL):
             psycopg.connect(url, connect_timeout=2).close()
-        return bool(s.jwt_secret and s.demo_password)
+        return bool(s.secret("JWT_SECRET") and s.secret("DEMO_PASSWORD"))
     except (psycopg.Error, TypeError):
         return False
 
@@ -60,7 +60,7 @@ def api():
 
 
 def login(client, username: str) -> dict:
-    password = get_settings().demo_password
+    password = get_settings().secret("DEMO_PASSWORD")
     r = client.post("/auth/login", json={"username": username, "password": password})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
@@ -187,7 +187,7 @@ def test_one_retry_with_the_database_error(api):
 
 def test_query_log_has_no_rows(api):
     s = get_settings()
-    with psycopg.connect(s.app_db_url) as conn:
+    with psycopg.connect(s.APP_DB_URL) as conn:
         columns = [r[0] for r in conn.execute(
             "SELECT column_name FROM information_schema.columns WHERE table_name = 'query_log'"
         ).fetchall()]  # fmt: skip

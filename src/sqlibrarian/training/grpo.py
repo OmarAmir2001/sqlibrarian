@@ -1,6 +1,7 @@
+# src/sqlibrarian/training/grpo.py
 """Step 7: GRPO on top of the SFT model, rewarded by running the SQL (Kaggle, one T4).
 
-    python -m sqlibrarian.training.grpo --config configs/grpo_run1.yaml
+    python -m sqlibrarian.training.grpo --config configs/grpo/run1.yaml
 
 What it does, in order:
   1. loads the merged SFT model (config start_model: a Hub repo or a local folder) and
@@ -12,7 +13,7 @@ What it does, in order:
      one against records_db as several students and scores it (1.0 correct ... -1.0 for
      filtering by student); GRPO moves the model toward the better ones
   4. merges, saves with tokenizer, schema and lineage, pushes to private Hub repos and
-     logs to MLflow (experiment settings.mlflow_grpo_experiment), like sft.py
+     logs to MLflow (experiment settings.MLFLOW_GRPO_EXPERIMENT), like sft.py
 
 Needs records_db reachable at RECORDS_DB_URL: the GRPO notebook starts Postgres inside
 Kaggle and restores the fake data from the dataset repo (db/publish_dump.py).
@@ -22,11 +23,11 @@ import argparse
 import time
 from pathlib import Path
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.hub import dataset_repo, dataset_revision, model_repo
-from sqlibrarian.helpers.lineage import git_commit
-from sqlibrarian.helpers.log import configure_logging, get_logger
-from sqlibrarian.helpers.prompt import PROMPT_VERSION
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.hub import dataset_repo, dataset_revision, model_repo
+from sqlibrarian.core.lineage import git_commit
+from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.prompts import PROMPT_VERSION
 from sqlibrarian.training.format import OWN_CONFIG
 from sqlibrarian.training.rewards import ORIGINAL, ExecutionReward
 from sqlibrarian.training.run_config import GRPORunConfig, load_run_config
@@ -43,7 +44,7 @@ def load_prompts(cfg: GRPORunConfig):
     from datasets import concatenate_datasets, load_dataset
 
     s = get_settings()
-    own = load_dataset(dataset_repo(), OWN_CONFIG, split="train", token=s.hf_token)
+    own = load_dataset(dataset_repo(), OWN_CONFIG, split="train", token=s.secret("HF_TOKEN"))
     keep = {"prompt", "reference_sql", "schema_variant"}
     own = own.remove_columns([c for c in own.column_names if c not in keep])
     original = own.filter(lambda ex: ex["schema_variant"] == ORIGINAL).shuffle(seed=cfg.seed)
@@ -64,7 +65,7 @@ def train(cfg: GRPORunConfig) -> None:
     from trl import GRPOConfig, GRPOTrainer
 
     s = get_settings()
-    tracking = mlflow_env(s.mlflow_grpo_experiment)
+    tracking = mlflow_env(s.MLFLOW_GRPO_EXPERIMENT)
     data_repo = dataset_repo()
     lineage = {
         "git_commit": git_commit(),

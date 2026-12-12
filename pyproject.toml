@@ -34,6 +34,15 @@ training = [
 ui = [
     "gradio>=6.31.0",
 ]
+baselines = [
+    "langchain>=1.5.2",
+    "langchain-community>=0.4.2",
+    "langchain-groq>=1.2.1",
+    "langgraph>=1.2.24",
+    "openai>=3.46.0",
+    "rapidfuzz>=3.14.6",
+    "scikit-learn>=1.9.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
@@ -42,6 +51,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "faker>=40.44.0",
+    "mlflow-skinny>=3.18.1",
     "openai>=3.46.0",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -51,7 +61,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests"]
+src = ["src", "tests", "labs"]
 
 [tool.ruff.lint]
 # E/W = style errors, F = real bugs (unused imports, undefined names),

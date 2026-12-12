@@ -7,7 +7,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 from sqlibrarian.plan_checker.rules import Catalog, StudentRecord, check_plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,9 +39,9 @@ def test_rules_without_a_database():
 def _dbs_up() -> bool:
     s = get_settings()
     try:
-        for url in (s.checker_db_url, s.app_db_url, s.approver_db_url):
+        for url in (s.CHECKER_DB_URL, s.APP_DB_URL, s.APPROVER_DB_URL):
             psycopg.connect(url, connect_timeout=2).close()
-        return bool(s.jwt_secret and s.demo_password)
+        return bool(s.secret("JWT_SECRET") and s.secret("DEMO_PASSWORD"))
     except (psycopg.Error, TypeError):
         return False
 
@@ -70,7 +70,7 @@ def test_a_ta_reviews_only_their_own_advisees():
     from sqlibrarian.api.main import app
 
     s = get_settings()
-    with psycopg.connect(s.records_db_url) as conn:  # owner: pick two pending plans
+    with psycopg.connect(s.RECORDS_DB_URL) as conn:  # owner: pick two pending plans
         mine, theirs = conn.execute(
             "SELECT (SELECT p.plan_id FROM plans p JOIN students st USING (student_id)"
             "        WHERE p.status = 'pending' AND st.advisor_ta_id = 1 ORDER BY 1 LIMIT 1),"
@@ -81,7 +81,9 @@ def test_a_ta_reviews_only_their_own_advisees():
         with TestClient(app) as client:
 
             def token(user):
-                r = client.post("/auth/login", json={"username": user, "password": s.demo_password})
+                r = client.post(
+                    "/auth/login", json={"username": user, "password": s.secret("DEMO_PASSWORD")}
+                )
                 return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
             ta1 = token("ta1")
@@ -103,7 +105,7 @@ def test_a_ta_reviews_only_their_own_advisees():
             )
             assert denied.status_code == 403
     finally:  # put the plan back, so the seed data stays as it was
-        with psycopg.connect(s.records_db_url) as conn:
+        with psycopg.connect(s.RECORDS_DB_URL) as conn:
             conn.execute(
                 "UPDATE plans SET status = 'pending', reviewed_by = NULL, reviewed_at = NULL"
                 " WHERE plan_id = %s", (mine,),

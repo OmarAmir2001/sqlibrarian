@@ -41,24 +41,24 @@ What changed (details in the commit messages):
   now follows the live system (study-plan level and semester, 7 prerequisites, 96 hours).
   Only the catalog and aggregate counts came from the institute's snapshot; no record.
 - **Every own pair is also trained under 2 renamed copies of the database**
-  (`training/schema_variants.py`), so the model reads table and column names from the
+  (`training_data/schema_variants.py`), so the model reads table and column names from the
   prompt instead of remembering ours. Every renamed query is checked on PostgreSQL first.
 - A held-out renaming (`data/eval/schema_heldout.txt`), never used in training, measures
   that: every run is scored twice, normally and with `--variant heldout`.
 
 Once, after switching to this branch (the database layout changed; fake data only):
 ```bash
-docker compose --env-file .env -f infra/docker-compose.yml rm -sf records-db
+docker compose rm -sf records-db
 docker volume rm sqlibrarian_records-data
-docker compose --env-file .env -f infra/docker-compose.yml up -d
+docker compose up -d
 uv run python db/seed.py && uv run python db/seed_users.py
 ```
 After changing the schema comments or the dev questions, regenerate the derived files:
 `uv run python db/export_schema.py` then
-`uv run python -m sqlibrarian.training.schema_variants export-heldout` (a test checks they match).
+`uv run python -m sqlibrarian.training_data.schema_variants export-heldout` (a test checks they match).
 
 Kaggle: the notebooks clone `master` (schema-v2 is merged; the SFT notebook is set to run 6). To see how much a
-trained model depends on our names, run `notebooks/sqlibrarian-eval.ipynb` (10 minutes, no
+trained model depends on our names, run `notebooks/eval.ipynb` (10 minutes, no
 training) and score both files:
 ```bash
 uv run python -m sqlibrarian.evaluation.score data/eval/predictions/<run>.jsonl
@@ -71,10 +71,10 @@ Before GRPO on this schema: `uv run --with datasets python db/publish_dump.py pu
 Run 6 scored 37.3% (held-out 39.0%: the model reads the schema, not our names). Arabic fell
 because the data contradicted the rule "Arabic questions show title_ar", and some pairs find
 "last term" from the newest term. `validate_pairs` now fixes or drops these on every run:
-non-English pairs show Arabic names (`sql_utils.arabic_output`), pairs that count from the
+non-English pairs show Arabic names (`sql.arabic_output`), pairs that count from the
 newest term are dropped (`picks_newest_term`), and so are pairs whose answer is only NULLs for
 the whole database and for all but one of 30 single students. The SFT notebook is set to
-`configs/sft_run7.yaml`.
+`configs/sft/run7.yaml`.
 
 ### 3.0 The loop you repeat on your own (added 2026-11-07, after SFT run 1)
 
@@ -84,30 +84,30 @@ everything (details in the tracker). Every round below adds data, retrains and m
 
 **Each day (laptop, ~30 min, unattended):**
 ```bash
-docker compose --env-file .env -f infra/docker-compose.yml up -d     # databases on
-uv run python -m sqlibrarian.training.generate_pairs                 # stops at the free daily limit
-uv run python -m sqlibrarian.training.validate_pairs                 # keeps only pairs that run and return rows
+docker compose up -d     # databases on
+uv run python -m sqlibrarian.training_data.generate_pairs                 # stops at the free daily limit
+uv run python -m sqlibrarian.training_data.validate_pairs                 # keeps only pairs that run and return rows
 ```
 `validate_pairs` prints how many pairs were kept; note it in the tracker.
 
 **When you want a new model (any evening):**
 1. Upload the pairs: `uv run --with datasets python -m sqlibrarian.training.format push-own`
    (ends with `format.own_pushed examples=<n>`).
-2. Kaggle: open the SFT notebook (or File → Import Notebook from `notebooks/sqlibrarian-sft.ipynb`),
-   and in cell A set `BRANCH = "p3-sft"`, `CONFIG = "configs/sft_run2.yaml"`, `RUN_NAME = "sft-run2"`.
-   For later rounds copy the config to `sft_run3.yaml`, change `run_name`, commit and push it first.
+2. Kaggle: open the SFT notebook (or File → Import Notebook from `notebooks/sft.ipynb`),
+   and in cell A set `BRANCH = "p3-sft"`, `CONFIG = "configs/sft/run2.yaml"`, `RUN_NAME = "sft-run2"`.
+   For later rounds copy the config to `configs/sft/run3.yaml`, change `run_name`, commit and push it first.
 3. Run cells A–D, start E, wait for the bar to move past a few steps (`3/400`), stop it, then
    **Save Version → Save & Run All (Commit)**. 2–3 hours.
 4. Download `<run>_predictions.zip` (Output tab) and score:
    ```bash
    unzip -o sft_predictions.zip -d /tmp/preds && cp /tmp/preds/predictions/* data/eval/predictions/
-   uv run --with mlflow-skinny python -m sqlibrarian.evaluation.score \
-       data/eval/predictions/sft-run2.jsonl data/eval/predictions/sft-run1.jsonl --mlflow
+   uv run python -m sqlibrarian.evaluation.score \
+       data/eval/predictions/sft-run2.jsonl data/eval/predictions/sft-run1.jsonl
    ```
    The table compares the two runs (all / en / ar / mixed). Write the numbers in the tracker.
 5. See what it still gets wrong: open `data/eval/predictions/sft-run2.scores.jsonl`; every line
    has `status` (correct / wrong / error / invalid) and `detail`. Look for a pattern (one table,
-   one kind of question) and add a rule for it to `PROMPT` in `training/generate_pairs.py`,
+   one kind of question) and add a rule for it to `PROMPT` in `training_data/generate_pairs.py`,
    the same way the 2026-11-07 rules were added.
 
 **Around 1,500 pairs:** run the Egyptian / mixed rewrites once (`rewrite_arabic.py`; it uses the
@@ -127,7 +127,7 @@ but cannot teach question types the data doesn't have.
 1. Add a Hugging Face **write** token to `.env`: `HF_TOKEN=hf_...`.
 2. Start the databases and make sure the data and logins exist:
    ```bash
-   docker compose --env-file .env -f infra/docker-compose.yml up -d
+   docker compose up -d
    uv run python db/seed.py && uv run python db/seed_users.py
    ```
 3. Publish what Kaggle needs:
@@ -141,23 +141,23 @@ but cannot teach question types the data doesn't have.
 ### 3.2 Every day until you have about 3,000 own pairs (free, about 30 minutes, unattended)
 
 ```bash
-uv run python -m sqlibrarian.training.generate_pairs
-uv run python -m sqlibrarian.training.validate_pairs
+uv run python -m sqlibrarian.training_data.generate_pairs
+uv run python -m sqlibrarian.training_data.validate_pairs
 ```
 
 The generator stops by itself at the free daily limit. Around day 4, also run
-`python -m sqlibrarian.training.rewrite_arabic` (Egyptian and mixed rewrites), then
+`python -m sqlibrarian.training_data.rewrite_arabic` (Egyptian and mixed rewrites), then
 `review_sample make` → review 200 rows in Excel → `review_sample apply`. Re-run `push-own`
 afterwards.
 
 ### 3.3 First SFT run (Kaggle, about 2–3 hours)
 
-1. Upload `notebooks/sqlibrarian-sft.ipynb` to Kaggle. Settings: GPU T4, Internet on.
+1. Upload `notebooks/sft.ipynb` to Kaggle. Settings: GPU T4, Internet on.
 2. Secrets: `HF_TOKEN`, `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME`, `MLFLOW_TRACKING_PASSWORD`.
 3. **Save Version → Save & Run All (Commit)**, so it keeps running when you close the tab.
 4. When it finishes: download `sft_predictions.zip`, unzip into `data/eval/`, and score:
    ```bash
-   uv run python -m sqlibrarian.evaluation.score data/eval/predictions/*.jsonl --mlflow
+   uv run python -m sqlibrarian.evaluation.score data/eval/predictions/*.jsonl
    ```
 5. **Gate P3:** SFT beats the 4% baseline. Record the numbers in the tracker.
 
@@ -167,8 +167,8 @@ the notebook. Most fixes are one line.
 
 ### 3.4 GRPO (Kaggle, about 3–5 hours)
 
-1. Put the SFT model's Hub id in `configs/grpo_run1.yaml` (`start_model:`), commit and push.
-2. Run `notebooks/sqlibrarian-grpo.ipynb` the same way. It starts PostgreSQL inside Kaggle.
+1. Put the SFT model's Hub id in `configs/grpo/run1.yaml` (`start_model:`), commit and push.
+2. Run `notebooks/grpo.ipynb` the same way. It starts PostgreSQL inside Kaggle.
 3. Score as above. **Gate P4:** keep whichever of SFT and GRPO scores better, and record why.
 
 ### 3.5 The test set and the attacks (by hand: the part only you can do)
@@ -203,11 +203,11 @@ locally (it gets killed and takes the database containers down; restart them wit
 | Gradio TA tab | `ui/app.py` | calls `GET /plans/pending` and `POST /plans/{id}/review`, both already done |
 | Eval through the API | `evaluation/run_api.py` | the attack set and the test set through `/ask` as several students; count foreign rows |
 | Serving benchmark | `evaluation/bench_model.py`, `tests/load/locustfile.py` | vLLM FP16 vs AWQ/GPTQ 4-bit vs GGUF CPU on the same questions; p95 latency target 5 s |
-| Monitoring | `api/metrics.py`, `infra/prometheus.yml`, `infra/grafana/` | request count/latency by outcome, guard refusals, retries |
+| Monitoring | `api/metrics.py`, `monitoring/prometheus.yml`, `monitoring/grafana/` | request count/latency by outcome, guard refusals, retries |
 | Release | Hub model card, CPU demo Space, README video | |
 
-Write new code the same way as the rest: settings in `helpers/config.py`, fixed values in
-`helpers/enums.py`, `structlog` via `helpers/log.py`, prompts only in `helpers/prompt.py`, tests next to it.
+Write new code the same way as the rest: settings in `core/config.py`, fixed values in
+`core/enums.py`, `structlog` via `core/log.py`, prompts only in `core/prompt.py`, tests next to it.
 
 ## 5. Decisions from today to review
 
@@ -222,15 +222,24 @@ Write new code the same way as the rest: settings in `helpers/config.py`, fixed 
 
 ## 6. Where things are
 
+The full tree is in the README ("Inside the code"). In short:
+
 ```
-src/sqlibrarian/helpers/   config (all settings), enums, log, prompt, lineage, hub
-src/sqlibrarian/api/       guard, runner, generator, composer, orchestrator, identity, approvals, main
-src/sqlibrarian/training/  generate/validate pairs, rewrite, review, decontaminate, format, sft, grpo, rewards, export
-src/sqlibrarian/evaluation/ generate, score (judge), check_questions, test_set, db
-src/sqlibrarian/plan_checker/ rules, run
-src/sqlibrarian/ui/        app (student tab)
-db/                        schema, catalog, security, seed, seed_users, export_schema, publish_dump
-configs/                   one YAML per training run
-notebooks/                 training data, baseline, SFT, GRPO (Kaggle)
-docs/                      baseline report, test-set guide, this file
+src/sqlibrarian/core/           settings, enums, errors, logging, SQL helpers (sql.py), lineage, hub
+src/sqlibrarian/prompts/        sql/v1/, agent/v1/ and loader.py (the one build_messages)
+src/sqlibrarian/api/            main, routes/, schemas/, errors, dependencies
+src/sqlibrarian/services/       ask, guard, composer, identity, plan_review, agent, agent_tools
+src/sqlibrarian/repositories/   records, query_log, users, plans, app_records
+src/sqlibrarian/providers/llm/  base (Protocol), openai_compatible, tool_calling
+src/sqlibrarian/training_data/  spider_data, generate_pairs, groq_client, validate_pairs, rewrite_arabic,
+                                review_sample, decontaminate, filter_length, schema_variants
+src/sqlibrarian/training/       format (+ push-own), run_config, sft, grpo, rewards, export
+src/sqlibrarian/evaluation/     generate, score, db, check_questions, test_set
+src/sqlibrarian/baselines/      common, slots, templates, agent_run
+src/sqlibrarian/plan_checker/   rules, run
+src/sqlibrarian/ui/             app
+db/                             records/ + app/ SQL; seed, seed_users, export_schema, publish_dump
+configs/                        sft/runN.yaml, grpo/runN.yaml
+notebooks/                      training_data, baseline, sft, grpo, eval (Kaggle)
+compose.yaml                    databases, api, ui
 ```

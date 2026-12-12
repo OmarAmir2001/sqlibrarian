@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/format.py
 """Step 3: turn question/SQL pairs into training examples, and mix the training set.
 
 Every example is a conversational *prompt-completion* pair built with the one
@@ -10,7 +11,7 @@ Laptop (own pairs are made and validated there; needs HF_TOKEN in .env):
     uv run --with datasets python -m sqlibrarian.training.format push-own
 Pushes the best version of your own pairs that exists (decontaminated > reviewed >
 validated + Arabic rewrites) as the private dataset config "own". Each pair is also added
-under `schema_aug_copies` renamed schemas (training/schema_variants.py), each checked
+under `schema_aug_copies` renamed schemas (training_data/schema_variants.py), each checked
 against records_db, so the model learns to read the schema instead of remembering names.
 
 Kaggle: sft.py calls load_sft_data(), which reads configs "public" (Spider + Ar-Spider,
@@ -22,11 +23,11 @@ import json
 import random
 from pathlib import Path
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.hub import dataset_repo
-from sqlibrarian.helpers.lineage import data_fingerprint, git_commit
-from sqlibrarian.helpers.log import configure_logging, get_logger
-from sqlibrarian.helpers.prompt import PROMPT_VERSION, build_messages
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.hub import dataset_repo
+from sqlibrarian.core.lineage import data_fingerprint, git_commit
+from sqlibrarian.core.log import configure_logging, get_logger
+from sqlibrarian.prompts import PROMPT_VERSION, build_messages
 
 log = get_logger(__name__)
 
@@ -83,7 +84,7 @@ def renamed_examples(rows: list[dict], schema: str) -> list[dict]:
     if it returns exactly the original's rows on views with the new names."""
     import psycopg
 
-    from sqlibrarian.training.schema_variants import (
+    from sqlibrarian.training_data.schema_variants import (
         VariantChecker,
         make_variants,
         rename_schema_text,
@@ -92,16 +93,16 @@ def renamed_examples(rows: list[dict], schema: str) -> list[dict]:
 
     s = get_settings()
     variants = make_variants(
-        s.schema_variant_count, s.schema_variant_seed, schema,
-        table_share=s.schema_table_share, column_share=s.schema_column_share,
+        s.SCHEMA_VARIANT_COUNT, s.SCHEMA_VARIANT_SEED, schema,
+        table_share=s.SCHEMA_TABLE_SHARE, column_share=s.SCHEMA_COLUMN_SHARE,
     )  # fmt: skip
     texts = {v.name: rename_schema_text(schema, v) for v in variants}
-    rng = random.Random(s.schema_variant_seed)
+    rng = random.Random(s.SCHEMA_VARIANT_SEED)
     out, dropped = [], 0
     with psycopg.connect(s.records_dsn) as conn:
         checker = VariantChecker(conn, variants, schema)
         for r in rows:
-            for v in rng.sample(variants, min(s.schema_aug_copies, len(variants))):
+            for v in rng.sample(variants, min(s.SCHEMA_AUG_COPIES, len(variants))):
                 sql = rename_sql(r["reference_sql"], v)
                 if sql is None or not checker.same_rows(r["reference_sql"], sql, v):
                     dropped += 1
@@ -110,7 +111,7 @@ def renamed_examples(rows: list[dict], schema: str) -> list[dict]:
                            "source_id": r.get("source_id", r["id"])}  # fmt: skip
                 out += own_examples([renamed], texts[v.name], v.name)
         conn.rollback()
-    log.info("format.renamed", variants=len(variants), copies=s.schema_aug_copies,
+    log.info("format.renamed", variants=len(variants), copies=s.SCHEMA_AUG_COPIES,
              kept=len(out), dropped_changed_answer=dropped)  # fmt: skip
     return out
 
@@ -157,12 +158,16 @@ def push_own() -> None:
     repo = dataset_repo()
     message = (
         f"own: {len(examples)} examples from {len(rows)} pairs ({stage}, "
-        f"{s.schema_aug_copies} renamed copies each), data {fingerprint}, "
+        f"{s.SCHEMA_AUG_COPIES} renamed copies each), data {fingerprint}, "
         f"prompt {PROMPT_VERSION}, code {git_commit()}"
     )
-    forget_card_features(repo, OWN_CONFIG, s.hf_token)
+    forget_card_features(repo, OWN_CONFIG, s.secret("HF_TOKEN"))
     Dataset.from_list(examples).push_to_hub(
-        repo, config_name=OWN_CONFIG, private=True, token=s.hf_token, commit_message=message
+        repo,
+        config_name=OWN_CONFIG,
+        private=True,
+        token=s.secret("HF_TOKEN"),
+        commit_message=message,
     )
     log.info("format.own_pushed", repo=repo, examples=len(examples), stage=stage, data=fingerprint)
 
@@ -180,7 +185,7 @@ def load_sft_data(
 
     s = get_settings()
     repo = dataset_repo()
-    found = get_dataset_config_names(repo, token=s.hf_token)
+    found = get_dataset_config_names(repo, token=s.secret("HF_TOKEN"))
     missing = [c for c in (PUBLIC_CONFIG, OWN_CONFIG) if c not in found]
     if missing:
         raise RuntimeError(
@@ -188,14 +193,14 @@ def load_sft_data(
             " `python -m sqlibrarian.training.format push-own` on the laptop first;"
             f" for '{PUBLIC_CONFIG}', run the training-data notebook."
         )
-    public = load_dataset(repo, PUBLIC_CONFIG, split="train", token=s.hf_token)
+    public = load_dataset(repo, PUBLIC_CONFIG, split="train", token=s.secret("HF_TOKEN"))
     public = public.shuffle(seed=seed).select(range(min(public_max, len(public))))
     public = public.map(
         lambda ex: to_prompt_completion(ex["messages"]),
         remove_columns=[c for c in public.column_names if c not in ("source",)],
     )
 
-    own = load_dataset(repo, OWN_CONFIG, split="train", token=s.hf_token)
+    own = load_dataset(repo, OWN_CONFIG, split="train", token=s.secret("HF_TOKEN"))
     groups = sorted(set(own["group"]))
     random.Random(seed).shuffle(groups)
     eval_groups = set(groups[: max(1, int(len(groups) * eval_fraction))])

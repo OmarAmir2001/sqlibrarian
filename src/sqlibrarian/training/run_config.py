@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/run_config.py
 """Training runs are described by YAML files in configs/, checked when loaded.
 
 A typo or a value out of range stops the run before any GPU time is spent
@@ -10,7 +11,7 @@ from typing import TypeVar
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from sqlibrarian.helpers.config import get_settings
+from sqlibrarian.core.config import get_settings
 
 RunConfig = TypeVar("RunConfig", bound=BaseModel)
 
@@ -30,7 +31,7 @@ class SFTRunConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     run_name: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")  # also names the Hub repos
-    base_model: str = Field(default_factory=lambda: get_settings().base_model)
+    base_model: str = Field(default_factory=lambda: get_settings().BASE_MODEL)
     use_unsloth: bool = False  # faster on Kaggle when its pinned versions install cleanly
     lora: LoraSettings = LoraSettings()
 
@@ -45,7 +46,7 @@ class SFTRunConfig(BaseModel):
     per_device_train_batch_size: int = Field(4, gt=0)
     gradient_accumulation_steps: int = Field(4, gt=0)
     warmup_ratio: float = Field(0.03, ge=0, lt=1)
-    max_length: int = Field(default_factory=lambda: get_settings().max_train_tokens)
+    max_length: int = Field(default_factory=lambda: get_settings().MAX_TRAIN_TOKENS)
     eval_steps: int = Field(100, gt=0)
     seed: int = 42
 

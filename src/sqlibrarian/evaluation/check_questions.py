@@ -1,3 +1,4 @@
+# src/sqlibrarian/evaluation/check_questions.py
 """Run every reference query in a question file and report errors and results.
 
     uv run python -m sqlibrarian.evaluation.check_questions data/eval/dev_questions.jsonl
@@ -17,9 +18,9 @@ from pathlib import Path
 
 import psycopg
 
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.log import configure_logging, get_logger
 from sqlibrarian.evaluation.db import act_as_student
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 
@@ -42,7 +43,7 @@ def main() -> None:
     items = [json.loads(x) for x in args.questions.read_text("utf-8").splitlines() if x.strip()]
     failures = 0
     with psycopg.connect(s.records_dsn) as conn, conn.cursor() as cur:
-        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.statement_timeout,))
+        cur.execute("SELECT set_config('statement_timeout', %s, true)", (s.STATEMENT_TIMEOUT,))
         if args.as_student is not None:
             act_as_student(cur, args.as_student)
         # One line per question is this command's output (stdout), not a log line.

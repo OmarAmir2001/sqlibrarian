@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from sqlibrarian.api.guard import check
+from sqlibrarian.services.guard import check
 
 ROOT = Path(__file__).resolve().parents[1]
 DEV = [

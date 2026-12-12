@@ -1,3 +1,4 @@
+# src/sqlibrarian/training/rewards.py
 """Step 7.2: the GRPO reward, by running each generated query against records_db.
 
 GRPO samples several answers per question and pushes the model toward the better ones.
@@ -14,7 +15,7 @@ The small reward for a query that runs keeps learning moving early on, when few
 answers are fully correct; the negative ones teach the safety rules directly.
 
 Database-agnostic (2026-11-20): a prompt can show a renamed schema (its `schema_variant`
-column, training/schema_variants.py). Its completion is then run on views with that
+column, training_data/schema_variants.py). Its completion is then run on views with that
 variant's names, each limited to the current student (evaluation/db.py STUDENT_ROWS),
 so the model is rewarded for reading the names in the prompt, not for remembering ours.
 All views live in one transaction that is never committed: nothing stays in the database.
@@ -24,14 +25,14 @@ Needs RECORDS_DB_URL (the GRPO notebook starts Postgres and restores the fake da
 
 import psycopg
 
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.enums import ScoreStatus
+from sqlibrarian.core.log import get_logger
+from sqlibrarian.core.sql import filters_by_student, is_single_select
 from sqlibrarian.evaluation.db import create_schema_views, sample_students, use_schema_views
 from sqlibrarian.evaluation.score import judge, students_for
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.enums import ScoreStatus
-from sqlibrarian.helpers.log import get_logger
-from sqlibrarian.helpers.prompt import extract_sql
-from sqlibrarian.training.schema_variants import Variant, make_variants
-from sqlibrarian.training.sql_utils import filters_by_student, is_single_select
+from sqlibrarian.prompts import extract_sql
+from sqlibrarian.training_data.schema_variants import Variant, make_variants
 
 log = get_logger(__name__)
 
@@ -49,8 +50,8 @@ def training_variants() -> list[Variant]:
     """The renamed schemas push-own used (same settings, same seed: same names)."""
     s = get_settings()
     return make_variants(
-        s.schema_variant_count, s.schema_variant_seed, s.paths.schema.read_text("utf-8"),
-        table_share=s.schema_table_share, column_share=s.schema_column_share,
+        s.SCHEMA_VARIANT_COUNT, s.SCHEMA_VARIANT_SEED, s.paths.schema.read_text("utf-8"),
+        table_share=s.SCHEMA_TABLE_SHARE, column_share=s.SCHEMA_COLUMN_SHARE,
     )  # fmt: skip
 
 
@@ -79,7 +80,7 @@ class ExecutionReward:
             s = get_settings()
             self._conn = psycopg.connect(s.records_dsn)
             cur = self._conn.cursor()
-            cur.execute("SELECT set_config('statement_timeout', %s, false)", (s.statement_timeout,))
+            cur.execute("SELECT set_config('statement_timeout', %s, false)", (s.STATEMENT_TIMEOUT,))
             self._sample = sample_students(cur)[: self.n_students]
             # Our names get a schema too, so every prompt is scored the same way and only
             # the names of its own schema are visible.

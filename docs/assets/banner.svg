@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="SQLibrarian: ask your student record in Arabic or English">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f2a43"/>
+      <stop offset="1" stop-color="#1c4b6e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="18" fill="url(#bg)"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#ffffff">
+    <text x="70" y="128" font-size="64" font-weight="700">SQLibrarian</text>
+    <text x="72" y="178" font-size="26" fill="#cfe3f2">Ask your student record in Arabic, English or a mix.</text>
+    <text x="72" y="216" font-size="26" fill="#cfe3f2">A fine-tuned 1.5B model writes the SQL; PostgreSQL row-level security decides the rows.</text>
+  </g>
+  <g font-family="Consolas, Menlo, monospace" font-size="20">
+    <rect x="760" y="40" width="380" height="44" rx="10" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="780" y="69" fill="#ffffff">أنا جبت كام في Data Structures؟</text>
+    <rect x="760" y="244" width="380" height="36" rx="10" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="780" y="268" fill="#9fe0b8">SELECT e.letter_grade, e.total ...</text>
+  </g>
+</svg>

@@ -1,3 +1,4 @@
+# db/export_schema.py
 """Write data/eval/schema.txt: the description of records_db that the model reads.
 
 It is built from the live database, so it always matches what queries run against:
@@ -12,8 +13,8 @@ Run (records_db up):
 
 import psycopg
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 

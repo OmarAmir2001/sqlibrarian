@@ -1,9 +1,10 @@
+# src/sqlibrarian/ui/app.py
 """Student tab: log in, ask a question in Arabic, English or a mix, see the answer,
 the SQL that ran, and the rows (Gradio 6).
 
     uv run --extra ui python -m sqlibrarian.ui.app        # http://localhost:7860
 
-The UI only calls the API (settings.api_url); every rule (login, row-level security,
+The UI only calls the API (settings.API_URL); every rule (login, row-level security,
 the guard) is enforced there. The login token lives in gr.State, i.e. per browser
 session, never in a module variable shared by all users.
 """
@@ -11,13 +12,13 @@ session, never in a module variable shared by all users.
 import gradio as gr
 import httpx
 
-from sqlibrarian.helpers.config import get_settings
-from sqlibrarian.helpers.log import configure_logging, get_logger
+from sqlibrarian.core.config import get_settings
+from sqlibrarian.core.log import configure_logging, get_logger
 
 log = get_logger(__name__)
 
 # One shared HTTP client (no user data in it); the token is sent per request.
-_client = httpx.Client(base_url=get_settings().api_url, timeout=60)
+_client = httpx.Client(base_url=get_settings().API_URL, timeout=60)
 
 TEXT = {
     "title": "SQLibrarian · مساعد السجلات الأكاديمية",
@@ -44,13 +45,14 @@ TEXT = {
 
 
 def _detail(response: httpx.Response) -> str:
+    """The API's one error shape: {"error": {"code", "message", "details": [{field, problem}]}}.
+    Field problems when there are any (a question too long), else the message."""
     try:
-        detail = response.json().get("detail")
+        error = response.json().get("error") or {}
     except ValueError:
         return ""
-    if isinstance(detail, list):  # FastAPI validation errors
-        return "; ".join(str(d.get("msg", "")) for d in detail)
-    return str(detail or "")
+    problems = [str(d.get("problem", "")) for d in error.get("details") or []]
+    return "; ".join(problems) if problems else str(error.get("message") or "")
 
 
 def login(username: str, password: str) -> tuple[str | None, str]:
@@ -127,7 +129,8 @@ def build() -> gr.Blocks:
 
 def main() -> None:
     configure_logging()
-    build().launch(theme=gr.themes.Soft(), server_name="127.0.0.1", server_port=7860)
+    s = get_settings()
+    build().launch(theme=gr.themes.Soft(), server_name=s.UI_HOST, server_port=s.UI_PORT)
 
 
 if __name__ == "__main__":
