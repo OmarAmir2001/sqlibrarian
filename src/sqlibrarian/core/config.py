@@ -129,6 +129,8 @@ class Settings(BaseSettings):
     JWT_TTL_MINUTES: int = Field(60, gt=0)
     QUESTION_MAX_CHARS: int = Field(500, gt=0)
     API_URL: str = "http://localhost:8000"  # where the UI finds the API
+    UI_HOST: str = "127.0.0.1"  # 0.0.0.0 inside a container (compose sets it)
+    UI_PORT: int = Field(7860, gt=0)
 
     # --- logging ----------------------------------------------------------------------
     LOG_LEVEL: str = "INFO"

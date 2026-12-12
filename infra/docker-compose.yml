@@ -1,10 +1,15 @@
-# Two PostgreSQL 16 databases for local development.
+# compose: the whole setup in one file (from the repo root; --env-file because this file is in infra/)
 #
 #   records-db  plays the institute's Student Records System (external, read by SQLibrarian)
 #   app-db      holds what SQLibrarian owns (users, query log, plan flags, audit log)
+#   api         the FastAPI service (Dockerfile), http://localhost:8000/docs
+#   ui          the Gradio page for students and TAs, http://localhost:7860
 #
-# Start (from the repo root; --env-file because the file lives in infra/):
-#   docker compose --env-file .env -f infra/docker-compose.yml up -d
+#   docker compose --env-file .env -f infra/docker-compose.yml up -d records-db app-db   databases only
+#   docker compose --env-file .env -f infra/docker-compose.yml up -d --build             everything
+#
+# The model server is not in here: run llama.cpp's llama-server (CPU) or vLLM (GPU) on your
+# machine on port 8080; the api reaches it at host.docker.internal (see README).
 # Rebuild from scratch (deletes all data; the .sql files run again on the next start):
 #   docker compose --env-file .env -f infra/docker-compose.yml down -v
 #
@@ -51,6 +56,39 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: ..                              # the Dockerfile in the repo root
+    env_file: ../.env                      # the same settings as on your laptop...
+    environment:                           # ...except the addresses: inside Docker, a database is its service name
+      READER_DB_URL: postgresql://sqlib_reader:${SQLIB_READER_PASSWORD}@records-db:5432/${RECORDS_DB_NAME:-records_db}
+      APPROVER_DB_URL: postgresql://sqlib_approver:${SQLIB_APPROVER_PASSWORD}@records-db:5432/${RECORDS_DB_NAME:-records_db}
+      CHECKER_DB_URL: postgresql://sqlib_checker:${SQLIB_CHECKER_PASSWORD}@records-db:5432/${RECORDS_DB_NAME:-records_db}
+      APP_DB_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@app-db:5432/${APP_DB_NAME:-app_db}
+      MODEL_SERVER_URL: ${DOCKER_MODEL_SERVER_URL:-http://host.docker.internal:8080/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # the model server on your machine (Linux needs this line)
+    ports:
+      - "8000:8000"
+    depends_on:
+      records-db: {condition: service_healthy}
+      app-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  ui:
+    build: ..
+    command: ["uv", "run", "--no-sync", "python", "-m", "sqlibrarian.ui.app"]
+    environment:
+      API_URL: http://api:8000             # the api by its service name
+      UI_HOST: 0.0.0.0                     # reachable from outside the container
+    ports:
+      - "7860:7860"
+    depends_on:
+      api: {condition: service_healthy}
 
 volumes:
   records-data:

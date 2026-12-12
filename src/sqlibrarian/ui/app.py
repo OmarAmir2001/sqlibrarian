@@ -128,7 +128,8 @@ def build() -> gr.Blocks:
 
 def main() -> None:
     configure_logging()
-    build().launch(theme=gr.themes.Soft(), server_name="127.0.0.1", server_port=7860)
+    s = get_settings()
+    build().launch(theme=gr.themes.Soft(), server_name=s.UI_HOST, server_port=s.UI_PORT)
 
 
 if __name__ == "__main__":

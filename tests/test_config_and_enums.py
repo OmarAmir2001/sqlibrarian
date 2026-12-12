@@ -86,3 +86,15 @@ def test_settings_load_without_env_file_and_fail_loudly_on_missing_db(monkeypatc
 def test_settings_reject_bad_values():
     with pytest.raises(ValueError):
         Settings(_env_file=None, MAX_TRAIN_TOKENS=0)
+
+
+def test_env_example_lists_every_setting():
+    """Each setting appears in .env.example (set or commented out), so a new one can't be
+    added without saying what it does."""
+    import re
+    from pathlib import Path
+
+    text = (Path(__file__).parents[1] / ".env.example").read_text(encoding="utf-8")
+    listed = set(re.findall(r"^#?\s*([A-Z][A-Z0-9_]+)=", text, re.M))
+    missing = set(Settings.model_fields) - {"PROJECT_ROOT"} - listed
+    assert not missing, f"add to .env.example: {sorted(missing)}"

@@ -1,0 +1,13 @@
+# Never copy these into the image
+.env
+.git
+.venv
+notes/
+runs/
+data/training/
+data/eval/predictions/
+notebooks/
+**/__pycache__/
+.ruff_cache/
+.pytest_cache/
+*:Zone.Identifier
