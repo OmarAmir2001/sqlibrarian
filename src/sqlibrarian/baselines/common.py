@@ -12,6 +12,7 @@ Resumable: a run stopped (e.g. by Groq's daily limit) skips the ids it already w
 same command runs again, and the summary is rebuilt from every line in the file.
 """
 
+import fcntl
 import json
 import statistics
 import time
@@ -21,6 +22,7 @@ from pathlib import Path
 
 from sqlibrarian.core.config import get_settings
 from sqlibrarian.core.enums import Baseline
+from sqlibrarian.core.errors import ConflictError
 from sqlibrarian.core.log import get_logger
 from sqlibrarian.prompts import PROMPT_VERSION
 from sqlibrarian.services.guard import check
@@ -72,7 +74,10 @@ def guard_fields(sql: str, es: EvalSet) -> dict:
 
 
 class PredictionWriter:
-    """Appends one line per question, flushed at once; skips ids the file already has."""
+    """Appends one line per question, flushed at once; skips ids the file already has.
+
+    Only one run may write a file at a time: two runs would answer the same questions
+    twice and share one daily allowance. A lock file stops the second run at once."""
 
     def __init__(self, run: str, out_dir: Path | None = None) -> None:
         self.run = run
@@ -80,16 +85,30 @@ class PredictionWriter:
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.path = self.out_dir / f"{run}.jsonl"
         self.meta_path = self.out_dir / f"{run}.meta.json"
+        self._lock = (self.out_dir / f"{run}.lock").open("w")
+        try:
+            fcntl.flock(self._lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # released when the run ends
+        except BlockingIOError:
+            self._lock.close()
+            raise ConflictError(
+                f"another run is already writing {self.path.name}; wait for it to finish"
+            ) from None
         lines = self.path.read_text("utf-8").splitlines() if self.path.exists() else []
         self.done = {json.loads(x)["id"] for x in lines if x.strip()}
         if self.done:
             log.info("baseline.resume", run=run, already_done=len(self.done))
+
+    def close(self) -> None:
+        """Release the lock (it is released anyway when the process ends)."""
+        self._lock.close()
 
     def write(self, row: dict) -> None:
         full = {**ROW_DEFAULTS, **row}
         for key in ("id", "raw", "sql", "seconds"):
             if key not in full:
                 raise ValueError(f"prediction row needs {key!r}")
+        if full["id"] in self.done:
+            return  # never two answers for one question
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(full, ensure_ascii=False) + "\n")
         self.done.add(full["id"])
