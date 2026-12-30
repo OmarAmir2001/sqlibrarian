@@ -247,6 +247,7 @@ def build(path: Path, out: Path) -> int:
                 "difficulty": row["difficulty"],
                 "kind": row["kind"],
                 "reference_sql": row["reference_sql"].rstrip(";").strip(),
+                "tags": sorted(tags(row)),  # parallel:Pxx, arabizi, noisy, multi: scored as groups
             }
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
     log.info("test_set.built", questions=len(rows), path=str(out))
